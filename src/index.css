@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+:root {
+  --surface-canvas: #ffffff;
+  --surface-subtle: #f8f9fa;
+  --surface-warm: #faf9f7;
+  --surface-muted: #f1f3f4;
+  --ink-primary: #202124;
+  --ink-secondary: #5f6368;
+  --ink-tertiary: #70757a;
+  --line-subtle: #e8eaed;
+  --line-structural: #dadce0;
+  /* 闽南四色档案光谱：瓷青 · 刺桐红 · 宣金 · 竹青 */
+  --minnan-blue: #1a5f9c;
+  --minnan-red: #c83e2b;
+  --minnan-gold: #c98a00;
+  --minnan-green: #1f7a54;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Plus Jakarta Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+}
+
+.font-serif-editorial {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", "Plus Jakarta Sans", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.spectrum-line {
+  background: linear-gradient(
+    90deg,
+    #1a5f9c 0%,
+    #1a5f9c 25%,
+    #c83e2b 25%,
+    #c83e2b 50%,
+    #c98a00 50%,
+    #c98a00 75%,
+    #1f7a54 75%,
+    #1f7a54 100%
+  );
+}
+
+.editorial-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(218, 220, 224, 0.34) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(218, 220, 224, 0.34) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.highlight-underline-minnan {
+  background-image: linear-gradient(
+    120deg,
+    rgba(200, 62, 43, 0.16) 0%,
+    rgba(201, 138, 0, 0.18) 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 34%;
+  background-position: 0 88%;
+}

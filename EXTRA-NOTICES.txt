@@ -1,0 +1,41 @@
+Supplementary readings and everyday phrases: adapted from WikiHan (POJ converted to Tâi-lô, selected single readings), Wiktionary contributors (https://en.wiktionary.org/wiki/ + each headword, including 咋 咄 掐 婪 眶 崛 羚 隅 檻 矚 蹋), and 台文華文線頂辭典 by 鄭良偉 and 楊允言 / iTaigi via https://github.com/ChhoeTaigi/ChhoeTaigiDatabase . Supplementary data licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Simplified forms, alias selection, glosses and additional phrase translations adapted for this project. Regional fields only show explicitly identified locations.
+Regional readings: Wiktionary contributors, via Chang et al., WikiHan (2022 snapshot), https://github.com/cmu-llab/wikihan . Extracted Hokkien entries, selected region labels and converted POJ to Tai-lo. Repository CC0, original Wiktionary material credited under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . English character glosses: Unicode 17.0 Unihan kDefinition, https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip . Simplified aliases via OpenCC. 
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
