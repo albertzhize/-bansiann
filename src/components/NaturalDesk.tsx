@@ -1,7 +1,8 @@
+import {accentName,regionOf} from "../accents";
 import {displayChinese} from "../siteLanguage";
 import {NaturalSpeech, useNaturalSpeech, type VoiceOptions} from "./NaturalSpeech";
 import {useEffect,useMemo,useRef,useState} from "react";
-import {analyze,compose,idOf,transcribe,englishPhrase,scenes,type Style,type Saved,type Part,type Choice} from "../natural";
+import {analyze,compose,localReading,idOf,transcribe,englishPhrase,scenes,type Style,type Saved,type Part,type Choice} from "../natural";
 import {regional,definition} from "../reference";
 import "./natural.css";
 type Label=(a:string,b:string)=>string;
@@ -46,7 +47,8 @@ export function NaturalDesk({en,text,setText,isEnglish,bridge,voice,onOutput,onA
  const [info,notify]=useState("");
  const [pivot,setPivot]=useState("");
  const [busy,wait]=useState(false);
- const [region,setRegion]=useState(initialRegion||"x");
+ const [region,setRegion]=useState(initialRegion||regionOf(voice.accentId));
+ useEffect(()=>setRegion(regionOf(voice.accentId)),[voice.accentId]);
  const version=useRef(0);
  const chinese=isEnglish?pivot:text;
  const scene=useMemo(()=>analyze(chinese,style).scene,[chinese,style]);
@@ -107,7 +109,7 @@ export function NaturalDesk({en,text,setText,isEnglish,bridge,voice,onOutput,onA
     <textarea aria-label={isEnglish?"English":t("Mandarin","中文原文")} value={text} maxLength={1500} rows={8} placeholder={isEnglish?"Enter English text":t("Enter Mandarin","输入中文，试试一句报站广播")} onChange={e=>setText(e.target.value)}/>
     <div className="nat-tools nat-input-tools"><small>{text.length} / 1500</small><button onClick={()=>setText("")}>{t("Clear","清空")}</button>{isEnglish&&<button className="nat-primary" disabled={busy||!text.trim()} onClick={translate}>{busy?"…":t("Translate","翻译")}</button>}</div>
     {isEnglish&&<><small>{t("Mandarin bridge · editable. Outside local examples, text is sent to Google / MyMemory.","中文中间译文 · 可编辑。例句以外的英文会提交给 Google / MyMemory。")}</small><textarea aria-label="Mandarin bridge" rows={2} disabled={busy} value={pivot} onChange={e=>setPivot(e.target.value)}/></>}
-    <div className="nat-examples"><small>{t("Try a phrase","试译")}</small>{(isEnglish?["Passengers, the next stop is Xiamen Station.","Thank you","A novel idea"]:["各位旅客，下一站是厦门站。","请站起来。","我明天下午下班。"]).map(s=><button key={s} onClick={()=>setText(displayChinese(s))}>{s}</button>)}</div>
+    <div className="nat-examples"><small>{t("Try a phrase","试译")}</small>{(isEnglish?["Passengers, the next stop is Xiamen Station.","Thank you","A novel idea"]:["各位旅客，下一站是厦门站。","请站起来。","我明天下午下班。","火车站，吃饭，喝茶。"]).map(s=><button key={s} onClick={()=>setText(displayChinese(s))}>{s}</button>)}</div>
     {chinese&&<p className="nat-note">{t("Context","识别场景")} · {sceneLabel(scene[0],en)}</p>}
    </div>
    {styles.map((v,i)=><Output controls={compare?undefined:controls} key={v+":"+chinese} {...{en,t,chinese,data,save,star,style:v,reader,notify,region,setRegion}} publish={i===0?onOutput:undefined}/>)}
@@ -132,7 +134,7 @@ function Output({controls,t,en,chinese,data,save,star,style,reader,notify,publis
  const current=history[history.length-1];
  const edited=current.edit!==null;
  const parts=useMemo(()=>current.edit===null?model.parts:transcribe(current.edit,model.parts),[current.edit,model]);
- const value=compose(parts,current.picks,defaults||edited?{}:data.prefs,context);
+ const value=compose(parts,current.picks,defaults||edited?{}:data.prefs,context,reader.accentId);
  const checks=parts.filter(p=>p.missing);
  const words=parts.map((p,i)=>({p,i})).filter(o=>o.p.pos!=="标点");
  const more=words.filter(o=>o.p.items.length>1);
@@ -167,9 +169,9 @@ function Output({controls,t,en,chinese,data,save,star,style,reader,notify,publis
     <button aria-pressed={pinned(item)} onClick={()=>star(item)}>{pinned(item)?"★":"☆"} {t("Word","收藏单词")}</button>
     {menu===i&&<button onClick={()=>open(-1)} aria-label={t("Close","关闭")}>×</button>}</div>
    {part.items.length>1&&rememberBox}
-   {part.items.map((opt,index)=><button className="nat-choice" type="button" key={index} aria-pressed={idOf(opt)===idOf(currentItem)} onClick={()=>choose(i,opt)}>
-     <span>{idOf(opt)===idOf(currentItem)?"✓":""}</span>
-     <span><b translate="no">{opt.han}</b>　{opt.tl}<small>{index===0?t("Suggested","推荐")+" · "+sceneLabel(model.scene[0],en)+" · ":""}{en?opt.en:opt.why}</small></span>
+   {part.items.map((opt,index)=><button className="nat-choice" type="button" key={index} aria-pressed={idOf(opt)===idOf(value.baseChoices[i])} onClick={()=>choose(i,opt)}>
+     <span>{idOf(opt)===idOf(value.baseChoices[i])?"✓":""}</span>
+     <span><b translate="no">{opt.han}</b>　{localReading(opt,reader.accentId)?.tl||opt.tl}<small>{index===0?t("Suggested","推荐")+" · "+sceneLabel(model.scene[0],en)+" · ":""}{en?opt.en:opt.why}</small></span>
    </button>)}
    <div className="nat-context">{t("In this sentence","本句示例")}　<span translate="no">{value.han}</span></div>
    <div className="nat-tools"><a target="_blank" rel="noreferrer" href={"https://sutian.moe.edu.tw/zh-hant/tshiau/?lui=tai_su&tsha="+encodeURIComponent(item.han)}>{t("Check MOE dictionary","查教育部辞典")} ↗</a>
@@ -202,6 +204,14 @@ function Output({controls,t,en,chinese,data,save,star,style,reader,notify,publis
    </div>
    {draft===null&&<>
    <small className="nat-hint">{edited?t("Reference readings from the edited text.","编辑后按新文字查音。"):t("Select a word. Dotted words have alternatives.","点词查看释义，虚线表示有其他译法。")}</small>
+   {reader.accentId!=="amoy"&&<details className="nat-accent">
+    <summary>{accentName(reader.accentId,en)} · {t("Local readings","有地区标音")} {value.readings.filter(Boolean).length}/{words.length}</summary>
+    <div className="accent-table">
+      <b>{t("Word","词语")}</b><b>{t("Common","通行音")}</b><b>{accentName(reader.accentId,en)}</b>
+      {words.map(({i})=><div key={i} translate="no"><span>{value.choices[i].han}</span><span>{value.baseChoices[i].tl||"—"}</span><span>{value.readings[i]?.tl||"—"}</span></div>)}
+    </div>
+    <small>{t("Sources: built-in dictionary and WikiHan. A dash means no unique match. The original reading or an unresolved marker is retained.","来源为内置词典与 WikiHan。破折号表示没有唯一匹配，保留原读音或待确认标记。")}</small>
+   </details>}
    <NaturalSpeech reader={reader} id={style} en={en} parts={parts} choices={value.choices}/>
    <div className="nat-tools nat-actions">
     <button className="nat-copy" onClick={()=>copyResult(value.han)}>{t("Copy","复制")}</button>
@@ -217,7 +227,7 @@ function Output({controls,t,en,chinese,data,save,star,style,reader,notify,publis
    <details><summary>{t("Pronunciation & regions","拼音与四地读音")}</summary>
     <div className="nat-detail"><p>Tâi-lô　{value.tl}</p><p>Pe̍h-ōe-jī　{value.poj}</p><p>{t("Numbers","数字调")}　{value.numeric}</p>
     <div className="nat-tools">{[["x","Xiamen","厦门"],["q","Quanzhou","泉州"],["z","Zhangzhou","漳州"],["tw","Taiwan","台湾"]].map(([id,a,b])=><button key={id} aria-pressed={region===id} onClick={()=>setRegion(id)}>{t(a,b)}</button>)}</div>
-    <small>{t("Regional references, not the voice accent. A dash indicates missing data.","地区字音仅供对照，破折号表示暂无记录。朗读使用台湾参考音或声调演示。")}</small>
+    <small>{t("Character readings are for comparison only. Online voices use Taiwan references. The offline demo plays pitch only.","逐字读音仅供对照。在线朗读使用台湾参考音，离线演示只播放声调。")}</small>
     {Array.from(new Set(Array.from(value.han).filter(ch=>/\p{Script=Han}/u.test(ch)))).map(ch=><p key={ch}><span translate="no">{ch}</span> · {regional(ch)?.[region as "x"|"q"|"z"|"tw"]||"—"} · {definition(ch)||"—"}</p>)}</div>
    </details>
    <div className="nat-review"><strong>{t("Translation check","翻译检查")}</strong>

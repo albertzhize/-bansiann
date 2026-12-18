@@ -1,3 +1,5 @@
+import {useAccent} from "../useAccent";
+import {placeReading,accentName} from "../accents";
 import { displayChinese } from "../siteLanguage";
 import React, { useMemo, useState } from "react";
 import {
@@ -50,9 +52,15 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
   const [onlySpecial, setOnlySpecial] = useState(false);
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
-  const [accentId, setAccentId] = useState<DialectAccentId>("amoy");
+  const [accentId, setAccentId] = useAccent();
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string>("");
+  const pending = React.useRef(0);
+  React.useEffect(() => {
+    setPlayingId(null);
+    setStatusNote("");
+    return () => { pending.current++; };
+  }, [accentId]);
   const [featureTab, setFeatureTab] = useState<"sister" | "renames">("sister");
 
   const regionCounts = useMemo(() => {
@@ -87,10 +95,11 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
       if (!q) return true;
       const han = `${p.zh} ${p.hanzi} ${p.oldName ?? ""} ${(p.altZh ?? []).join(" ")} ${p.regionLabel} ${p.specialty ?? ""} ${p.note}`.toLowerCase();
       const hanSimp = tradToSimp(han);
-      const rom = stripToneMarks(`${p.tailo} ${tailoToPoj(p.tailo)}`);
+      const selected = placeReading(p, accentId)?.tl || p.tailo;
+      const rom = stripToneMarks(`${p.tailo} ${tailoToPoj(p.tailo)} ${selected} ${tailoToPoj(selected)}`);
       return han.includes(qSimp) || hanSimp.includes(qSimp) || rom.includes(qNorm);
     });
-  }, [region, onlySpecial, query]);
+  }, [region, onlySpecial, query, accentId]);
 
   const showLimit =
     region === "all" && !onlySpecial && !query.trim() && !expanded
@@ -99,6 +108,7 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
   const visiblePlaces = filteredPlaces.slice(0, showLimit);
 
   const handlePlayPlace = async (place: PlaceEntry) => {
+    const request = ++pending.current;
     if (playingId === place.id) {
       stopAllMinnanSpeech();
       setPlayingId(null);
@@ -109,23 +119,20 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
     setPlayingId(place.id);
     setStatusNote(`正在播报「${place.hanzi}」纯闽南语读音…`);
 
-    const tailo =
-      accentId === "quanzhou" && place.quanzhou
-        ? place.quanzhou
-        : accentId === "zhangzhou" && place.zhangzhou
-          ? place.zhangzhou
-          : place.tailo;
+    const tailo = placeReading(place, accentId)?.tl || place.tailo;
 
     // 尝试异步查阅萌典辞典 ID，并严格按地名臺羅拼音核对（匹配才播 R2 真人音，绝不串台）
     let moeId: string | undefined;
     try {
       const moe = await fetchMoeEntry(place.hanzi);
-      moeId = pickBestHeteronym(moe, place.tailo)?.id || undefined;
+      if (tailo === place.tailo) moeId = pickBestHeteronym(moe, tailo)?.id || undefined;
     } catch {
       moeId = undefined;
     }
 
+    if (request !== pending.current) return;
     const handleStatus = (st: SpeakStatus) => {
+      if (request !== pending.current) return;
       if (st.state === "idle") {
         setPlayingId(null);
         setStatusNote("");
@@ -143,16 +150,18 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
       rate: 0.9,
       onStatus: handleStatus,
     });
-    setPlayingId(null);
+    if (request === pending.current) setPlayingId(null);
   };
 
   const handleUseInSentence = (place: PlaceEntry) => {
+    pending.current++;
     stopAllMinnanSpeech();
     setPlayingId(null);
     onSendToTranslator(displayChinese(place.sampleZh), true);
   };
 
   const handlePlayRawTailo = async (key: string, label: string, tailo: string) => {
+    pending.current++;
     if (playingId === key) {
       stopAllMinnanSpeech();
       setPlayingId(null);
@@ -214,6 +223,7 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
                   <button
                     key={id}
                     type="button"
+                    aria-pressed={accentId === id}
                     onClick={() => {
                       stopAllMinnanSpeech();
                       setPlayingId(null);
@@ -343,12 +353,8 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
                 place.region === "xiamen-kinmen" ||
                 place.region === "zhangzhou" ||
                 place.region === "fujian-other";
-              const displayTailo =
-                accentId === "quanzhou" && place.quanzhou
-                  ? place.quanzhou
-                  : accentId === "zhangzhou" && place.zhangzhou
-                    ? place.zhangzhou
-                    : place.tailo;
+              const local = placeReading(place, accentId);
+              const displayTailo = local?.tl || place.tailo;
 
               return (
                 <article
@@ -393,6 +399,9 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
                         {displayTailo}
                       </span>
                     </div>
+                    {accentId !== "amoy" && <small className="text-[#706451]">
+                      {local ? accentName(accentId) : "通行音"} · 台湾参考人声
+                    </small>}
 
                     <div className="mt-0.5 flex items-center justify-between text-[11px] text-[#70757A]">
                       <span className="font-mono-num text-[#1A5F9C]">

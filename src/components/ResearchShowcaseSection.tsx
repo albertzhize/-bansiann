@@ -1,3 +1,4 @@
+import {useAccent} from "../useAccent";
 import React, { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -65,7 +66,7 @@ function interpolateAlongPoints(
 }
 
 export const ResearchShowcaseSection: React.FC = () => {
-  const [accentId, setAccentId] = useState<DialectAccentId>("amoy");
+  const [accentId, setAccentId] = useAccent();
   const [selectedToneNum, setSelectedToneNum] = useState<ToneSlot["num"]>(2);
   const [displayMode, setDisplayMode] = useState<CurveDisplayMode>("both");
   const [register, setRegister] = useState<VoiceRegister>("alto");
@@ -87,6 +88,8 @@ export const ResearchShowcaseSection: React.FC = () => {
     setPlayingTrack(null);
     setCircleRunning(false);
   };
+
+  React.useEffect(() => { stopAll(); }, [accentId]);
 
   const triggerTonePlay = (
     tone: ToneSlot,
@@ -250,6 +253,7 @@ export const ResearchShowcaseSection: React.FC = () => {
                     <button
                       key={id}
                       type="button"
+                      aria-pressed={accentId === id}
                       onClick={() => {
                         stopAll();
                         setAccentId(id);

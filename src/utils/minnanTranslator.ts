@@ -1,3 +1,4 @@
+import {placeReading,accentName} from "../accents";
 import {readHokkien} from "../reading";
 import { ACCENT_TONE_SYSTEMS, DialectAccentId } from "../data/minnanData";
 import { CORE_DICT, DictEntryRaw } from "../data/minnanDictionary";
@@ -393,13 +394,8 @@ function applyAccentOverride(
   entry: DictEntryRaw,
   accentId: DialectAccentId
 ): { tailo: string; variant?: string } {
-  if (accentId === "quanzhou" && entry.quanzhou) {
-    return { tailo: entry.quanzhou, variant: `泉州腔特色：${entry.quanzhou}` };
-  }
-  if (accentId === "zhangzhou" && entry.zhangzhou) {
-    return { tailo: entry.zhangzhou, variant: `漳州腔特色：${entry.zhangzhou}` };
-  }
-  return { tailo: entry.tailo };
+  const local = placeReading(entry, accentId);
+  return local ? {tailo:local.tl, variant:accentName(accentId)+" · "+local.tl} : {tailo:entry.tailo};
 }
 
 function buildStandardKipSpeechTailo(tokens: TranslatedToken[]): string {
@@ -1299,12 +1295,7 @@ export function transliterateTaigiHanziToResult(
       if (len >= 2) {
         const placeHit = findPlaceByQuery(slice);
         if (placeHit) {
-          const tl =
-            accentId === "quanzhou" && placeHit.quanzhou
-              ? placeHit.quanzhou
-              : accentId === "zhangzhou" && placeHit.zhangzhou
-                ? placeHit.zhangzhou
-                : placeHit.tailo;
+          const tl = placeReading(placeHit, accentId)?.tl ?? placeHit.tailo;
           rawTokens.push({
             sourceText: slice,
             hanzi: placeHit.hanzi,
@@ -1339,12 +1330,7 @@ export function transliterateTaigiHanziToResult(
       const nanHit = nanHanziMap.get(slice) ?? nanHanziMap.get(tradSlice);
       if (nanHit && (len >= 2 || nanHit.hanzi === slice || nanHit.hanzi === tradSlice)) {
         const live = liveMoeCache[nanHit.hanzi];
-        const tl =
-          accentId === "quanzhou" && nanHit.quanzhou
-            ? nanHit.quanzhou
-            : accentId === "zhangzhou" && nanHit.zhangzhou
-              ? nanHit.zhangzhou
-              : nanHit.tailo;
+        const tl = applyAccentOverride(nanHit, accentId).tailo;
         rawTokens.push({
           sourceText: slice,
           hanzi: nanHit.hanzi,
@@ -1574,12 +1560,7 @@ export async function lookupWordWithMoeContrast(
   // 1. 优先判定是否为地名 —— 是地名则保留原名与习惯音读，不刻意做辞典对照！
   const place = findPlaceByQuery(query);
   if (place) {
-    const tailo =
-      accentId === "quanzhou" && place.quanzhou
-        ? place.quanzhou
-        : accentId === "zhangzhou" && place.zhangzhou
-          ? place.zhangzhou
-          : place.tailo;
+    const tailo = placeReading(place, accentId)?.tl ?? place.tailo;
     return {
       kind: "place",
       query,
@@ -1664,13 +1645,8 @@ export async function lookupWordWithMoeContrast(
   // A. 内置高可信教育部常用语／词汇对照（配合萌典同源 R2 音档核对）
   for (const loc of localExact) {
     const moe = entryByTitle.get(loc.hanzi);
-    const het = pickBestHeteronym(moe, loc.tailo);
-    const chosenTailo =
-      accentId === "quanzhou" && loc.quanzhou
-        ? loc.quanzhou
-        : accentId === "zhangzhou" && loc.zhangzhou
-          ? loc.zhangzhou
-          : loc.tailo;
+    const chosenTailo = applyAccentOverride(loc, accentId).tailo;
+    const het = pickBestHeteronym(moe, chosenTailo);
     const isAlsoXref = mandarinMeta.xrefs.includes(loc.hanzi);
     pushOption({
       hanzi: loc.hanzi,

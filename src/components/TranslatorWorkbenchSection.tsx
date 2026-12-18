@@ -1,3 +1,4 @@
+import {useAccent} from "../useAccent";
 import { displayChinese } from "../siteLanguage";
 import {SpeechControls, useSpeechSettings} from "./SpeechControls";
 import {ReadingDesk} from "./ReadingDesk";
@@ -430,7 +431,7 @@ export const TranslatorWorkbenchSection: React.FC<
   TranslatorWorkbenchSectionProps
 > = ({ externalPrompt }) => {
   const [activeTab, setActiveTab] = useState<WorkbenchTab>("translate");
-  const [accentId, setAccentId] = useState<DialectAccentId>("amoy");
+  const [accentId, setAccentId] = useAccent();
 
   // ---------- Tab 1：整段双向翻译与畅读状态 ----------
   const [direction, setDirection] = useState<Direction>("zh-to-nan");
@@ -1387,6 +1388,7 @@ export const TranslatorWorkbenchSection: React.FC<
                     <button
                       key={id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => {
                         handleStopSpeaking();
                         handleStopCurated();

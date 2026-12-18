@@ -1,3 +1,4 @@
+import {accentName} from "../accents";
 import {useCallback, useEffect, useRef, useState} from "react";
 import type {DialectAccentId} from "../data/minnanData";
 import type {Choice, Part} from "../natural";
@@ -43,7 +44,7 @@ export function useNaturalSpeech({accentId, settings}: VoiceOptions, text: strin
   const hush = useCallback(() => {cancel(); setPlayback(undefined)}, [cancel]);
   useEffect(() => {hush(); return cancel}, [hush, cancel, text, style, compare, accentId]);
 
-  async function toggle(id: string, segments: ParagraphSegment[]) {
+  async function toggle(id: string, segments: ParagraphSegment[], pitchOnly = false) {
     hush();
     if (playback?.id === id && playback.status) return;
     const token = generation.current;
@@ -51,7 +52,7 @@ export function useNaturalSpeech({accentId, settings}: VoiceOptions, text: strin
     let failed = false;
     try {
       await speakParagraphSegments({
-        segments, accentId, engine: settings.enginePref, rate: settings.speechRate,
+        segments, accentId, engine: pitchOnly ? "tone" : settings.enginePref, rate: settings.speechRate,
         onStatus: status => {
           if (generation.current === token && status.state !== "idle" && status.state !== "error")
             setPlayback({id, status});
@@ -75,6 +76,12 @@ export function NaturalSpeech({reader, id, parts, choices, en}: {
   const segments = segmentsFor(parts, choices, accentId);
   const missing = parts.some(p=>p.missing);
   return <>
+    {accentId!=="amoy"&&<div className="nat-tools nat-pitch">
+      <button type="button" disabled={missing||!segments.length} onClick={()=>void reader.toggle(id,segments,true)}>
+        {current?.status?(en?"Stop":"停止"):(en?"Play pitch · ":"听声调 · ")+accentName(accentId,en)}
+      </button>
+      <small>{en?"Unmatched words keep the common reading. Online voices use Taiwan references.":"未匹配的词保留通行音。在线人声为台湾参考音。"}</small>
+    </div>}
     <div className="nat-speech">
       <SpeechControls settings={settings} count={segments.length} en={en}
         disabled={missing || !segments.length} status={current?.status}

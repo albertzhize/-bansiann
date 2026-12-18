@@ -1,3 +1,4 @@
+import {accentReading} from "./accents";
 import {everyday} from "./everyday";
 import {supplementalWord} from "./reference";
 import {getLoadedCompounds} from "./utils/hanziCorpus";
@@ -37,7 +38,7 @@ const phrases: Entry[] = [
 ];
 const marks:Record<string,string>={"́":"2","̀":"3","̂":"5","̌":"6","̄":"7","̍":"8","̋":"9"};
 export function numeric(s:string){
- return s.normalize("NFD").replace(/[a-zA-Z\u0300-\u036fⁿ]+/g,part=>{
+ return s.normalize("NFD").replace(/[a-zA-ZəƏ\u0300-\u036fⁿ]+/g,part=>{
   const tone=Array.from(part).find(c=>marks[c]);
   const body=part.replace(/[̀́̂̌̄̍̋]/g,"");
   return body+(tone ? marks[tone] : /[ptkh]$/i.test(body)?"4":"1");
@@ -72,6 +73,10 @@ const byKey=new Map<string,Entry[]>(), byWord=new Map<string,Entry>();
 function add(e:Entry){
  if(!e.han||!e.tl)return;
  const forms=[e.han,simplify(e.han),e.tl,poj(e.tl),...(e.aliases||[])];
+ for(const id of ["quanzhou","zhangzhou"] as const){
+  const local=accentReading(e,id);
+  if(local)forms.push(local.tl,poj(local.tl));
+ }
  const parts=e.tl.split(/[\s-]+/);
  const han=Array.from(e.han);
  if(parts.length===han.length && parts.length<=6 && parts.length>1){
@@ -111,7 +116,7 @@ export function readHokkien(input:string,selection=0){
    const normalized=numberForm(/\d/.test(group)?group:numeric(group));
    const ranked=[...whole];
    if(/[0-9\u0300-\u036f]/.test(group.normalize("NFD"))){
-    const score=(r:Entry)=>Number(numberForm(numeric(r.tl))===normalized||numberForm(numeric(poj(r.tl)))===normalized);
+    const score=(r:Entry)=>[r.tl,accentReading(r,"quanzhou")?.tl,accentReading(r,"zhangzhou")?.tl].some(tl=>tl&&(numberForm(numeric(tl))===normalized||numberForm(numeric(poj(tl)))===normalized))?1:0;
     ranked.sort((a,b)=>score(b)-score(a));
    }
    if(groups.length===1)choices.push(...ranked);

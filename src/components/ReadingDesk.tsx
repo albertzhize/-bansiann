@@ -1,3 +1,5 @@
+import {useAccent} from "../useAccent";
+import {accentName,accentReading,regionOf,type Accent} from "../accents";
 import {displayChinese,taiwan,useLanguage} from "../siteLanguage";
 import {useSpeechSettings} from "./SpeechControls";
 import type {VoiceOptions} from "./NaturalSpeech";
@@ -13,9 +15,9 @@ function forward(s:string){
  const r=translateMandarinToMinnan(s,"amoy");
  return {choices:[],missing:r.unmatchedWords,han:r.outputHanzi,tl:r.outputTailo,zh:s,en:""};
 }
-async function listen(tl:string,han:string,done:(b:boolean)=>void){
+async function listen(tl:string,han:string,accentId:Accent,done:(b:boolean)=>void){
  let melody=false;
- try{await speakMinnanShortPhrase({hanzi:han,tailo:tl,accentId:"amoy",toneContours:tailoPhraseToContours(tl,"amoy"),onStatus:s=>{if(s.engine==="tone")melody=true}});done(melody)}catch{done(true)}
+ try{await speakMinnanShortPhrase({hanzi:han,tailo:tl,accentId,toneContours:tailoPhraseToContours(tl,accentId),onStatus:s=>{if(s.engine==="tone")melody=true}});done(melody)}catch{done(true)}
 }
 
 import {useEffect,useRef,useState} from "react";
@@ -65,6 +67,7 @@ function LanguageBar({source,target,english,onChange}:{source:Source;target:Lang
 }
 export function ReadingDesk({english=false,initial="li ho",native,children,voice}:Props){
  const settings=useSpeechSettings();
+ const [accentId]=useAccent();
  const t=(en:string,zh:string)=>english?en:zh;
  const [source,setSource]=useState<Source>(native?.lang??"nan");
  const [target,setTarget]=useState<Lang>(native&&native.lang!=="nan"?"nan":english?"en":"zh");
@@ -73,7 +76,8 @@ export function ReadingDesk({english=false,initial="li ho",native,children,voice
  const [naturalValue,publish]=useState("");
  const [pivot,setPivot]=useState("");
  const [selected,select]=useState(0);
- const [region,choose]=useState<"x"|"q"|"z"|"tw">("x");
+ const [region,choose]=useState<"x"|"q"|"z"|"tw">(regionOf(accentId));
+ useEffect(()=>{choose(regionOf(accentId));setAudio("")},[accentId]);
  const [translation,setTranslation]=useState("");
  const [message,report]=useState("");
  const [busy,setBusy]=useState(false);
@@ -92,7 +96,10 @@ export function ReadingDesk({english=false,initial="li ho",native,children,voice
  const chinese=mode==="en"?pivot:input;
  const basic=reverse?readHokkien(input,selected):forward(dest==="nan"?"":chinese);
  const local=reverse&&selected===0?localReverse(input):undefined;
- const out=local?{...basic,zh:local.zh,en:local.en}:basic;
+ const words="words" in basic?basic.words:[];
+ const localReadings=words.map(w=>accentReading(w,accentId));
+ const tl=accentId!=="amoy"&&words.length?words.map((w,i)=>localReadings[i]?.tl||w.tl).join(" ").trim():basic.tl;
+ const out={...basic,...(local?{zh:local.zh,en:local.en}:{}),tl};
  const word=reverse?out.choices[selected] as import("../reading").Entry|undefined:findWord(chinese)||findWord(out.han);
  const variant=word?.[region]||regional(out.han.replace(/[。！？.!?]/g,""))?.[region]||regional(chinese)?.[region];
  const chars=Array.from(new Set(Array.from(out.han+(!reverse?chinese:"")).filter(c=>/\p{Script=Han}/u.test(c))));
@@ -126,7 +133,7 @@ export function ReadingDesk({english=false,initial="li ho",native,children,voice
   if(audio==="…"){stop();return}
   const current=seq.current;
   setAudio("…");
-  void listen(out.tl,out.han,(error:boolean)=>{
+  void listen(out.tl,out.han,accentId,(error:boolean)=>{
    if(current===seq.current)setAudio(error?t("Voice unavailable. Check your connection or try again later.","语音服务不可用，请检查网络或稍后重试。"):"")
   });
  }
@@ -148,7 +155,7 @@ export function ReadingDesk({english=false,initial="li ho",native,children,voice
  }
  const credits=<details className="data-notices"><summary>{t("Additional data credits & licences","补充数据来源与授权")}</summary><p translate="no">{notices}</p></details>;
  const bar=<LanguageBar source={source} target={dest} english={english} onChange={switchPair}/>;
- if(natural&&!showNative)return <>{bar}<NaturalDesk en={english} isEnglish={mode==="en"} text={input} setText={change} bridge={translateEnglishToChinese} voice={voice??{settings,accentId:"amoy"}} onOutput={publish} onAdvanced={native?zh=>{native.switchTo("zh",zh);setSource("zh");setAdvanced(true)}:undefined}/>{credits}</>;
+ if(natural&&!showNative)return <>{bar}<NaturalDesk en={english} isEnglish={mode==="en"} text={input} setText={change} bridge={translateEnglishToChinese} voice={voice??{settings,accentId}} onOutput={publish} onAdvanced={native?zh=>{native.switchTo("zh",zh);setSource("zh");setAdvanced(true)}:undefined}/>{credits}</>;
  if(showNative){
   const han=native!.result.replace(/[。！？.!?]/g,"").trim();
   const lex=findWord(han),specific=lex?.[region]||regional(han)?.[region];
@@ -163,7 +170,7 @@ export function ReadingDesk({english=false,initial="li ho",native,children,voice
    <details><summary>{t("Tone marks & Hokkien keyboard","声调符号与闽南话键盘")}</summary>
     <div className="r-list">{keys.map(k=><button key={k} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>insert(k)}>{k}</button>)}</div>
    </details>
-   {out.choices.length>1&&<><p>{t("Choose the intended meaning","选择符合原意的词")}</p><div className="r-list">{out.choices.map((w,i)=><button key={i} aria-pressed={selected===i} onClick={()=>{change(input);select(i)}}><span translate="no">{w.han}</span> · {w.tl} · {english&&w.en?w.en:w.zh}</button>)}</div></>}</>}
+   {out.choices.length>1&&<><p>{t("Choose the intended meaning","选择符合原意的词")}</p><div className="r-list">{out.choices.map((w,i)=><button key={i} aria-pressed={selected===i} onClick={()=>{change(input);select(i)}}><span translate="no">{w.han}</span> · {accentReading(w,accentId)?.tl||w.tl} · {english&&w.en?w.en:w.zh}</button>)}</div></>}</>}
    {mode==="en"&&<><button className="r-go" disabled={!input.trim()||busy} onClick={request}>{busy?"…":t("Translate","翻译")}</button>
     <label>{t("Mandarin bridge · editable","中文中间译文 · 可修改")}<input value={pivot} disabled={busy} onChange={e=>{stop();setPivot(e.target.value)}}/></label>
     <small>{t("Beyond local examples, English text goes to ","例句以外的英文发送给 ")}Google / MyMemory.</small></>}
@@ -177,10 +184,11 @@ export function ReadingDesk({english=false,initial="li ho",native,children,voice
     {reverse&&<p><span translate="no">{out.han}</span> {dest==="en"&&out.han!==out.zh&&<> · {t("Mandarin","普通话")} {out.zh}</>}</p>}
     {(reverse||dest==="nan")&&<>
     <dl>{[["Tâi-lô",out.tl],["Pe̍h-ōe-jī",poj(out.tl)],[t("Tone numbers","数字调"),numeric(out.tl)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value||"—"}</dd></div>)}</dl>
+    {accentId!=="amoy"&&<small>{accentName(accentId,english)} · {t("Local readings","有地区标音")} {localReadings.filter(Boolean).length}/{words.filter(w=>/\p{Script=Han}/u.test(w.han)).length} · {t("Other words keep the reference reading.","其余词保留参考音。")}</small>}
     {out.missing.length>0&&<p>{t("Unresolved · any reading shown is a reference only","待核实 · 所列字音仅供参考")} {Array.from(new Set(out.missing)).map(ch=><a key={ch} translate="no" target="_blank" rel="noreferrer" href={"https://www.moedict.tw/'"+encodeURIComponent(ch)}>{ch} ↗ </a>)}</p>}
     {chars.length>0&&<details><summary>{t("Character meanings & regional readings","逐字释义与地区读音")}</summary>{chars.map(ch=><p key={ch}><a href={"https://en.wiktionary.org/wiki/"+encodeURIComponent(ch)} target="_blank" rel="noreferrer" translate="no">{ch}</a> · {regional(ch)?.[region]||"—"} · {definition(ch)||t("Look up online","联网补查")}</p>)}<small>Unihan · WikiHan / Wiktionary · CC BY-SA</small></details>}
     <div className="r-list">{regions.map(([id,en,zh])=><button key={id} aria-pressed={id===region} onClick={()=>choose(id)}>{t(en,zh)}</button>)}</div>
-    <p>{variant||t("No verified regional reading. The general reading is shown above.","暂无该地区读音，上方为通用参考。")}</p>
+    <p>{variant||t("No verified regional reading. See the transcription above.","暂无该地区读音，请参考上方标音。")}</p>
     <button className="r-go" disabled={!out.tl||!!out.missing.length} onClick={play}>{audio==="…"?t("Stop","停止"):t("Taiwan voice / tone demo","台湾参考音 / 声调演示")}</button>
     <small>{audio==="…"?"":audio}</small></>}
   </div></div>
