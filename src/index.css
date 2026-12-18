@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+html:lang(zh-TW) {
+  font-family: "Plus Jakarta Sans", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+}
+html:lang(zh-TW) .font-serif-editorial {
+  font-family: "Songti TC", "Noto Serif TC", "PMingLiU", serif;
+}
+
 :root {
   --surface-canvas: #ffffff;
   --surface-subtle: #f8f9fa;

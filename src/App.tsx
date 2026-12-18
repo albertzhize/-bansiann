@@ -1,6 +1,7 @@
 import {EnglishPage} from "./components/EnglishPage";
 import {stopAllMinnanSpeech} from "./utils/moeDictService";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { localizePage, taiwan, useLanguage, readLanguage } from "./siteLanguage";
 import { MotionConfig } from "framer-motion";
 import { SpectrumScrollBar } from "./components/MotionPrimitives";
 import { Navbar } from "./components/Navbar";
@@ -24,11 +25,12 @@ type ActivePage = "home" | "credits" | "en";
 function readPageFromHash(): ActivePage {
   if (typeof window === "undefined") return "home";
   const h = window.location.hash.toLowerCase();
-  if(h==="#en")return "en";
+  if(readLanguage()==="en")return "en";
   return h === "#/credits" || h === "#credits" ? "credits" : "home";
 }
 
 export function App() {
+  const language = useLanguage();
   const [page, setPage] = useState<ActivePage>(() => readPageFromHash());
   const [profileOpen, setProfileOpen] = useState(false);
   const [translatorPrompt, setTranslatorPrompt] =
@@ -36,20 +38,38 @@ export function App() {
 
   useEffect(() => {
     const onHashChange = () => {
-      setPage(readPageFromHash());
+      const next = readPageFromHash();
+      if (page === next) return;
+      setPage(next);
       setProfileOpen(false);
       window.scrollTo({top:0,behavior:"instant"});
     };
     window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
+    window.addEventListener("popstate", onHashChange);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      window.removeEventListener("popstate", onHashChange);
+    };
+  }, [page]);
 
-  useEffect(()=>{
-    const title=document.title;
-    document.documentElement.lang=page==="en"?"en":"zh-CN";
-    if(page==="en")document.title="Bân-siann | Southern Min sound archive";
-    return ()=>{document.title=title;stopAllMinnanSpeech()};
-  },[page]);
+  useLayoutEffect(() => {
+    const title = document.title;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    const description = meta?.content;
+    document.documentElement.lang = language;
+    if (language === "en") document.title = "Bân-siann | Southern Min sound archive";
+    if (language === "zh-TW") {
+      document.title = taiwan(title);
+      if (meta && description) meta.content = taiwan(description);
+    }
+    const restore = language === "zh-TW" ? localizePage(document.getElementById("root")!) : undefined;
+    return () => {
+      restore?.();
+      document.title = title;
+      if (meta && description) meta.content = description;
+    };
+  }, [language]);
+  useEffect(() => () => { stopAllMinnanSpeech(); }, [page]);
   if(page==="en")return <EnglishPage/>;
   const navigateToCredits = () => {
     setPage("credits");

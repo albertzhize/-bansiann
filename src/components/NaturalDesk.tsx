@@ -1,3 +1,4 @@
+import {displayChinese} from "../siteLanguage";
 import {NaturalSpeech, useNaturalSpeech, type VoiceOptions} from "./NaturalSpeech";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {analyze,compose,idOf,transcribe,englishPhrase,scenes,type Style,type Saved,type Part,type Choice} from "../natural";
@@ -51,7 +52,7 @@ export function NaturalDesk({en,text,setText,isEnglish,bridge,voice,onOutput,onA
  const scene=useMemo(()=>analyze(chinese,style).scene,[chinese,style]);
  const reader=useNaturalSpeech(voice,chinese,style,compare);
  useEffect(()=>{
-   version.current++;wait(false);notify("");setPivot(isEnglish?englishPhrase(text)||"":"");
+   version.current++;wait(false);notify("");setPivot(isEnglish?displayChinese(englishPhrase(text)||""):"");
    return ()=>{version.current++}
  },[text,isEnglish]);
  function save(next:Collection){
@@ -78,7 +79,7 @@ export function NaturalDesk({en,text,setText,isEnglish,bridge,voice,onOutput,onA
   try{
    const zh=englishPhrase(text)||(await bridge(text)).chinese;
    if(!zh)throw Error();
-   if(version.current===id)setPivot(zh);
+   if(version.current===id)setPivot(displayChinese(zh));
   }catch{if(version.current===id)notify(t("Online translation unavailable. Edit the Mandarin bridge below.","在线翻译不可用，可在下方填写中文中间译文。"))}
   finally{if(version.current===id)wait(false)}
  }
@@ -94,9 +95,9 @@ export function NaturalDesk({en,text,setText,isEnglish,bridge,voice,onOutput,onA
     <div className="nat-tools"><input type="search" value={filter} onChange={e=>search(e.target.value)} placeholder={t("Search saved items","搜索收藏")}/><select aria-label={t("Category","按场景筛选")} value={category} onChange={e=>group(e.target.value)}><option value="">{t("All contexts","全部场景")}</option>{scenes.map(([s])=><option key={s} value={s}>{sceneLabel(s,en)}</option>)}</select>
     <button onClick={download}>{t("Export JSON","导出词库")}</button>
     <label>{t("Import JSON","导入词库")}<input type="file" accept=".json" onChange={e=>{const f=e.target.files?.[0];if(f)void importData(f);e.target.value=""}}/></label>
-    <button disabled={!Object.keys(data.prefs).length} onClick={()=>{if(confirm(t("Clear remembered choices?","清除所有选词偏好？收藏会保留。")))save({...data,prefs:{}})}}>{t("Clear choices","清除偏好")} ({Object.keys(data.prefs).length})</button></div>
+    <button disabled={!Object.keys(data.prefs).length} onClick={()=>{if(confirm(displayChinese(t("Clear remembered choices?","清除所有选词偏好？收藏会保留。"))))save({...data,prefs:{}})}}>{t("Clear choices","清除偏好")} ({Object.keys(data.prefs).length})</button></div>
     {!visible.length&&<p>{t("Save a word from its menu, or star a full sentence.","点词语菜单里的星号收藏单词，也可收藏整句。")}</p>}
-    {visible.map((s,i)=><div key={i} className="nat-saved"><span>{sceneLabel(s.scene,en)} · {s.word?t("Word","单词"):t("Sentence","整句")}</span><div>{s.source} → {s.han}<small>{s.tl}</small></div><button onClick={()=>void copy(s.han).then(()=>notify(t("Copied","已复制"))).catch(()=>notify(t("Copy failed","复制失败")))}>{t("Copy","复制")}</button><button onClick={()=>star(s)}>{t("Remove","移除")}</button></div>)}
+    {visible.map((s,i)=><div key={i} className="nat-saved"><span>{sceneLabel(s.scene,en)} · {s.word?t("Word","单词"):t("Sentence","整句")}</span><div translate="no">{s.source} → {s.han}<small>{s.tl}</small></div><button onClick={()=>void copy(s.han).then(()=>notify(t("Copied","已复制"))).catch(()=>notify(t("Copy failed","复制失败")))}>{t("Copy","复制")}</button><button onClick={()=>star(s)}>{t("Remove","移除")}</button></div>)}
   </div>}
  </>;
  return <div className="nat">
@@ -106,7 +107,7 @@ export function NaturalDesk({en,text,setText,isEnglish,bridge,voice,onOutput,onA
     <textarea aria-label={isEnglish?"English":t("Mandarin","中文原文")} value={text} maxLength={1500} rows={8} placeholder={isEnglish?"Enter English text":t("Enter Mandarin","输入中文，试试一句报站广播")} onChange={e=>setText(e.target.value)}/>
     <div className="nat-tools nat-input-tools"><small>{text.length} / 1500</small><button onClick={()=>setText("")}>{t("Clear","清空")}</button>{isEnglish&&<button className="nat-primary" disabled={busy||!text.trim()} onClick={translate}>{busy?"…":t("Translate","翻译")}</button>}</div>
     {isEnglish&&<><small>{t("Mandarin bridge · editable. Outside local examples, text is sent to Google / MyMemory.","中文中间译文 · 可编辑。例句以外的英文会提交给 Google / MyMemory。")}</small><textarea aria-label="Mandarin bridge" rows={2} disabled={busy} value={pivot} onChange={e=>setPivot(e.target.value)}/></>}
-    <div className="nat-examples"><small>{t("Try a phrase","试译")}</small>{(isEnglish?["Passengers, the next stop is Xiamen Station.","Thank you","A novel idea"]:["各位旅客，下一站是厦门站。","请站起来。","我明天下午下班。"]).map(s=><button key={s} onClick={()=>setText(s)}>{s}</button>)}</div>
+    <div className="nat-examples"><small>{t("Try a phrase","试译")}</small>{(isEnglish?["Passengers, the next stop is Xiamen Station.","Thank you","A novel idea"]:["各位旅客，下一站是厦门站。","请站起来。","我明天下午下班。"]).map(s=><button key={s} onClick={()=>setText(displayChinese(s))}>{s}</button>)}</div>
     {chinese&&<p className="nat-note">{t("Context","识别场景")} · {sceneLabel(scene[0],en)}</p>}
    </div>
    {styles.map((v,i)=><Output controls={compare?undefined:controls} key={v+":"+chinese} {...{en,t,chinese,data,save,star,style:v,reader,notify,region,setRegion}} publish={i===0?onOutput:undefined}/>)}
@@ -162,21 +163,21 @@ function Output({controls,t,en,chinese,data,save,star,style,reader,notify,publis
   const currentItem=value.choices[i];
   const item={source:original,han:currentItem.han,tl:currentItem.tl,word:true,scene:model.scene[0]};
   return <div className="nat-options">
-   <div className="nat-tools"><b>{original}</b><small>{translatePos(part)}</small>
+   <div className="nat-tools"><b translate="no">{original}</b><small>{translatePos(part)}</small>
     <button aria-pressed={pinned(item)} onClick={()=>star(item)}>{pinned(item)?"★":"☆"} {t("Word","收藏单词")}</button>
     {menu===i&&<button onClick={()=>open(-1)} aria-label={t("Close","关闭")}>×</button>}</div>
    {part.items.length>1&&rememberBox}
    {part.items.map((opt,index)=><button className="nat-choice" type="button" key={index} aria-pressed={idOf(opt)===idOf(currentItem)} onClick={()=>choose(i,opt)}>
      <span>{idOf(opt)===idOf(currentItem)?"✓":""}</span>
-     <span><b>{opt.han}</b>　{opt.tl}<small>{index===0?t("Suggested","推荐")+" · "+sceneLabel(model.scene[0],en)+" · ":""}{en?opt.en:opt.why}</small></span>
+     <span><b translate="no">{opt.han}</b>　{opt.tl}<small>{index===0?t("Suggested","推荐")+" · "+sceneLabel(model.scene[0],en)+" · ":""}{en?opt.en:opt.why}</small></span>
    </button>)}
-   <div className="nat-context">{t("In this sentence","本句示例")}　{value.han}</div>
+   <div className="nat-context">{t("In this sentence","本句示例")}　<span translate="no">{value.han}</span></div>
    <div className="nat-tools"><a target="_blank" rel="noreferrer" href={"https://sutian.moe.edu.tw/zh-hant/tshiau/?lui=tai_su&tsha="+encodeURIComponent(item.han)}>{t("Check MOE dictionary","查教育部辞典")} ↗</a>
     {data.prefs[context+"|"+part.id]&&<button onClick={()=>{const prefs={...data.prefs};delete prefs[context+"|"+part.id];save({...data,prefs});update({picks:{},edit:null})}}>{t("Forget choice","忘记此偏好")}</button>}</div>
   </div>
  }
  function line(which:"src"|"han"|"tl"){
-  return <div className={"nat-line nat-"+which} onMouseLeave={()=>mark(-1)}>
+  return <div translate="no" className={"nat-line nat-"+which} onMouseLeave={()=>mark(-1)}>
     {parts.map((p,i)=>{
       const text=which==="src"?p.src:value.choices[i][which];
       if(p.pos==="标点")return <span key={i}>{text}</span>;
@@ -195,7 +196,7 @@ function Output({controls,t,en,chinese,data,save,star,style,reader,notify,publis
     <div className="nat-scroll" onScroll={()=>{if(menu>=0)open(-1)}}>
     {draft===null?line("han"):<><textarea aria-label={t("Edit translation","编辑译文")} value={draft} rows={3} maxLength={2200} onChange={e=>write(e.target.value)}/><div className="nat-tools"><button className="nat-primary" disabled={!draft.trim()} onClick={()=>update({picks:{},edit:draft.trim()})}>{t("Apply","应用")}</button><button onClick={()=>write(null)}>{t("Cancel","取消")}</button></div></>}
     {draft===null&&<>{line("tl")}
-     <div className="nat-original"><span>{t("Source","原文对照")}</span>{!edited?line("src"):<small>{chinese}</small>}</div></>}
+     <div className="nat-original"><span>{t("Source","原文对照")}</span>{!edited?line("src"):<small translate="no">{chinese}</small>}</div></>}
     </div>
     {menu>=0&&parts[menu]&&!edited&&<div className="nat-pop" role="dialog" aria-label={t("Word choices","候选译法")}>{options(menu)}</div>}
    </div>
@@ -217,18 +218,18 @@ function Output({controls,t,en,chinese,data,save,star,style,reader,notify,publis
     <div className="nat-detail"><p>Tâi-lô　{value.tl}</p><p>Pe̍h-ōe-jī　{value.poj}</p><p>{t("Numbers","数字调")}　{value.numeric}</p>
     <div className="nat-tools">{[["x","Xiamen","厦门"],["q","Quanzhou","泉州"],["z","Zhangzhou","漳州"],["tw","Taiwan","台湾"]].map(([id,a,b])=><button key={id} aria-pressed={region===id} onClick={()=>setRegion(id)}>{t(a,b)}</button>)}</div>
     <small>{t("Regional references, not the voice accent. A dash indicates missing data.","地区字音仅供对照，破折号表示暂无记录。朗读使用台湾参考音或声调演示。")}</small>
-    {Array.from(new Set(Array.from(value.han).filter(ch=>/\p{Script=Han}/u.test(ch)))).map(ch=><p key={ch}>{ch} · {regional(ch)?.[region as "x"|"q"|"z"|"tw"]||"—"} · {definition(ch)||"—"}</p>)}</div>
+    {Array.from(new Set(Array.from(value.han).filter(ch=>/\p{Script=Han}/u.test(ch)))).map(ch=><p key={ch}><span translate="no">{ch}</span> · {regional(ch)?.[region as "x"|"q"|"z"|"tw"]||"—"} · {definition(ch)||"—"}</p>)}</div>
    </details>
    <div className="nat-review"><strong>{t("Translation check","翻译检查")}</strong>
     <span>{t("Phrases","短语")} {words.filter(({p})=>Array.from(p.src).length>1&&!p.missing&&!p.approx&&p.pos!=="原文"&&!edited).length}</span>
     <span>{t("Places","地名")} {parts.filter(p=>p.pos==="地名").length}</span>
     <span>{t("Choices","可选译法")} {more.length}</span>
     <span>{t("To check","待确认")} {checks.length}</span>
-    {checks.length>0&&<p>{checks.map(p=>p.src).join("、")} · {t("Verify names and unknown readings before playback.","请核实专名或缺字读音，暂不朗读整句。")}</p>}
+    {checks.length>0&&<p><span translate="no">{checks.map(p=>p.src).join("、")}</span> · {t("Verify names and unknown readings before playback.","请核实专名或缺字读音，暂不朗读整句。")}</p>}
    </div>
    {!edited&&more.length>0&&<div className="nat-more">
     <div className="nat-tools"><b>{t("More translations","更多翻译")}</b><button onClick={()=>expand(expanded.length===more.length?[]:more.map(o=>o.i))}>{expanded.length===more.length?t("Collapse all","全部收起"):t("Expand all","全部展开")}</button></div>
-    {more.map(({p,i})=><div key={i}><button className="nat-row" aria-expanded={expanded.includes(i)} onClick={()=>{open(-1);expand(expanded.includes(i)?expanded.filter(n=>n!==i):[...expanded,i])}}><b>{p.src}</b><small>{translatePos(p)}</small><span>{p.items.map(o=>o.han).join("　")}</span><span>{expanded.includes(i)?"⌃":"⌄"}</span></button>{expanded.includes(i)&&options(i)}</div>)}
+    {more.map(({p,i})=><div key={i}><button className="nat-row" aria-expanded={expanded.includes(i)} onClick={()=>{open(-1);expand(expanded.includes(i)?expanded.filter(n=>n!==i):[...expanded,i])}}><b translate="no">{p.src}</b><small>{translatePos(p)}</small><span translate="no">{p.items.map(o=>o.han).join("　")}</span><span>{expanded.includes(i)?"⌃":"⌄"}</span></button>{expanded.includes(i)&&options(i)}</div>)}
    </div>}
   </div>}
  </div>

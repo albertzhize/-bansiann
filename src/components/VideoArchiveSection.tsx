@@ -161,7 +161,7 @@ export const VideoArchiveSection: React.FC = () => {
                   </div>
 
                   <h3 className="mt-3 font-serif-editorial text-xl font-semibold leading-snug text-[#202124]">
-                    {current.title}
+                    <span translate="no">{current.title}</span>
                   </h3>
                   <p className="mt-2.5 text-[14px] leading-[1.8] text-[#5F6368]">
                     {current.summary}
@@ -256,7 +256,7 @@ export const VideoArchiveSection: React.FC = () => {
                         <span className="ml-auto font-mono-num">{video.year}</span>
                       </div>
                       <h4 className="mt-1 line-clamp-2 text-[13px] font-semibold leading-snug text-[#202124]">
-                        {video.title}
+                        <span translate="no">{video.title}</span>
                       </h4>
                       <p className="mt-1 truncate text-[11px] text-[#5F6368]">
                         {video.creator}

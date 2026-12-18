@@ -1,3 +1,4 @@
+import { LanguageLinks } from "./LanguageLinks";
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, Menu, X } from "lucide-react";
@@ -70,7 +71,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           : "border-b border-transparent bg-white/84 backdrop-blur-sm"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-3 sm:px-8">
         <a
           href="#overview"
           onClick={(e) => {
@@ -87,7 +88,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="font-serif-editorial text-[17px] font-semibold tracking-tight text-[#202124]">
               闽声
             </span>
-            <span className="hidden min-[390px]:inline font-mono-num text-[12.5px] font-medium text-[#C83E2B]">
+            <span className="hidden min-[430px]:inline font-mono-num text-[12.5px] font-medium text-[#C83E2B]">
               Bân-siann
             </span>
           </div>
@@ -139,7 +140,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         <div className="flex items-center gap-2">
-          <a lang="en" className="text-sm font-medium text-[#a83221] hover:underline" href="#en">English</a>
+          <LanguageLinks />
           <button aria-label="速查手册"
             type="button"
             onClick={onOpenProfile}

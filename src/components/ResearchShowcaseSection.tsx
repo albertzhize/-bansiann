@@ -411,7 +411,7 @@ export const ResearchShowcaseSection: React.FC = () => {
                       </span>
                     </div>
                     <h3 className="mt-2 font-serif-editorial text-xl font-semibold text-[#202124]">
-                      例字：{activeTone.exampleChar}{" "}
+                      例字：<span translate="no">{activeTone.exampleChar}</span>{" "}
                       <span className="font-mono-num text-sm font-normal text-[#5F6368]">
                         {activeTone.exampleTailo}
                       </span>
@@ -722,7 +722,7 @@ export const ResearchShowcaseSection: React.FC = () => {
                         className="rounded-xl border border-[#E8EAED] bg-white p-2.5 text-center"
                       >
                         <div className="font-serif-editorial text-lg font-semibold text-[#202124]">
-                          {row.char}
+                          <span translate="no">{row.char}</span>
                         </div>
                         <div className="font-mono-num text-[11px] font-semibold text-[#C83E2B]">
                           [{row.ipa}]
@@ -770,7 +770,7 @@ export const ResearchShowcaseSection: React.FC = () => {
                         {WENBAI_PAIRS.map((item) => (
                           <tr key={item.char} className="hover:bg-[#FCFCFD]">
                             <td className="font-serif-editorial px-3.5 py-2.5 text-base font-semibold text-[#202124]">
-                              {item.char}
+                              <span translate="no">{item.char}</span>
                             </td>
                             <td className="px-3.5 py-2.5 font-medium text-[#202124]">
                               {item.colloquial}

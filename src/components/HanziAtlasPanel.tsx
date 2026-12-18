@@ -338,13 +338,13 @@ export const HanziAtlasPanel: React.FC<HanziAtlasPanelProps> = ({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-3.5">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[#C9DDF0] bg-white font-serif-editorial text-3xl font-semibold text-[#202124]">
-                {selected.simp}
+                <span translate="no">{selected.simp}</span>
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   {selected.simp !== selected.trad && (
                     <span className="rounded bg-white px-2 py-0.5 font-serif-editorial text-sm font-medium text-[#3C4043] ring-1 ring-[#DCE8F5]">
-                      繁體：{selected.trad}
+                      繁體：<span translate="no">{selected.trad}</span>
                     </span>
                   )}
                   {selected.pinyin && (
@@ -488,11 +488,11 @@ export const HanziAtlasPanel: React.FC<HanziAtlasPanelProps> = ({
                 <div className="flex items-start justify-between gap-1">
                   <div className="flex items-baseline gap-1.5">
                     <span className="font-serif-editorial text-2xl font-semibold leading-none text-[#202124]">
-                      {rec.simp}
+                      <span translate="no">{rec.simp}</span>
                     </span>
                     {hasDiffSimp && (
                       <span className="font-serif-editorial text-xs text-[#70757A]">
-                        {rec.trad}
+                        <span translate="no">{rec.trad}</span>
                       </span>
                     )}
                   </div>

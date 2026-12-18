@@ -1,3 +1,4 @@
+import { taiwan, useLanguage } from "../siteLanguage";
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -168,60 +169,53 @@ export const CreditsPage: React.FC<CreditsPageProps> = ({ onBackHome }) => {
 
   const doneCount = OPEN_SOURCE_CHECKLIST.filter((c) => checklist[c.id]).length;
 
+  const language = useLanguage();
   const q = searchQuery.trim().toLowerCase();
+  const matches = (value: string) => value.toLowerCase().includes(q) ||
+    (language === "zh-TW" && taiwan(value).toLowerCase().includes(q));
 
   const filteredDatasets = useMemo(() => {
     if (!q) return DATASET_ATTRIBUTIONS;
     return DATASET_ATTRIBUTIONS.filter((d) =>
-      `${d.name} ${d.rightsHolder} ${d.contributors} ${d.license} ${d.scope} ${d.usedInFiles.join(" ")}`
-        .toLowerCase()
-        .includes(q)
+      matches(`${d.name} ${d.rightsHolder} ${d.contributors} ${d.license} ${d.scope} ${d.usedInFiles.join(" ")}`)
     );
-  }, [q]);
+  }, [q, language]);
 
   const filteredServices = useMemo(() => {
     if (!q) return SERVICE_ATTRIBUTIONS;
     return SERVICE_ATTRIBUTIONS.filter((s) =>
-      `${s.name} ${s.operator} ${s.endpoint} ${s.licenseOrTerms} ${s.usageMode}`
-        .toLowerCase()
-        .includes(q)
+      matches(`${s.name} ${s.operator} ${s.endpoint} ${s.licenseOrTerms} ${s.usageMode}`)
     );
-  }, [q]);
+  }, [q, language]);
 
   const filteredVideos = useMemo(() => {
     if (!q) return VIDEO_ARCHIVES;
     return VIDEO_ARCHIVES.filter((v) =>
-      `${v.title} ${v.creator} ${v.languageTag} ${v.youtubeId}`
-        .toLowerCase()
-        .includes(q)
+      matches(`${v.title} ${v.creator} ${v.languageTag} ${v.youtubeId}`)
     );
-  }, [q]);
+  }, [q, language]);
 
   const filteredRepos = useMemo(() => {
     if (!q) return GITHUB_SEMANTIC_PROJECTS;
     return GITHUB_SEMANTIC_PROJECTS.filter((g) =>
-      `${g.name} ${g.author} ${g.category} ${g.license} ${g.summary}`
-        .toLowerCase()
-        .includes(q)
+      matches(`${g.name} ${g.author} ${g.category} ${g.license} ${g.summary}`)
     );
-  }, [q]);
+  }, [q, language]);
 
   const filteredPortals = useMemo(() => {
     if (!q) return EXTERNAL_PORTALS;
     return EXTERNAL_PORTALS.filter((p) =>
-      `${p.name} ${p.holder} ${p.url} ${p.relation}`.toLowerCase().includes(q)
+      matches(`${p.name} ${p.holder} ${p.url} ${p.relation}`)
     );
-  }, [q]);
+  }, [q, language]);
 
   const filteredNpm = useMemo(() => {
     return NPM_PACKAGES.filter((p) => {
       if (npmScope !== "all" && p.scope !== npmScope) return false;
       if (!q) return true;
-      return `${p.name} ${p.license} ${p.author} ${p.purpose}`
-        .toLowerCase()
-        .includes(q);
+      return matches(`${p.name} ${p.license} ${p.author} ${p.purpose}`);
     });
-  }, [npmScope, q]);
+  }, [npmScope, q, language]);
 
   const exportPreview = useMemo(() => {
     if (exportDoc === "notices") {
@@ -285,7 +279,7 @@ export const CreditsPage: React.FC<CreditsPageProps> = ({ onBackHome }) => {
               onClick={() =>
                 void handleCopy(
                   "page-url",
-                  `${window.location.origin}${window.location.pathname}#/credits`
+                  `${window.location.origin}${window.location.pathname}${window.location.search}#/credits`
                 )
               }
               className="font-mono-num inline-flex items-center gap-1.5 rounded-full border border-[#E8EAED] bg-white px-3.5 py-1.5 text-[11.5px] text-[#5F6368] transition-colors hover:border-[#1A5F9C]/50 hover:text-[#1A5F9C]"
@@ -713,7 +707,7 @@ export const CreditsPage: React.FC<CreditsPageProps> = ({ onBackHome }) => {
                       >
                         <div className="min-w-0">
                           <div className="text-sm font-medium text-[#202124]">
-                            {v.title}
+                            <span translate="no">{v.title}</span>
                           </div>
                           <div className="mt-0.5 text-xs text-[#5F6368]">
                             {v.creator} · {v.year} · {v.languageTag}

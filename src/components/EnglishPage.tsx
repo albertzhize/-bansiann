@@ -1,3 +1,4 @@
+import {LanguageLinks} from "./LanguageLinks";
 import {useEffect,useState} from "react";
 import {FourDotMark} from "./MotionPrimitives";
 import {ReadingDesk} from "./ReadingDesk";
@@ -26,7 +27,7 @@ export function EnglishPage(){
  <header className="sticky top-0 z-20 border-b border-[#e8eaed] bg-white/95"><div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
  <button className="flex items-center gap-3 font-semibold" onClick={()=>window.scrollTo(0,0)}><FourDotMark size={6}/> Bân-siann</button>
  <nav className="hidden gap-6 text-sm md:flex">{links.map(l=><button key={l} onClick={()=>go(l)}>{l}</button>)}</nav>
- <a lang="zh-CN" className="rounded-full border border-[#dadce0] px-4 py-1.5 text-sm" href="#overview">中文版</a></div></header>
+ <LanguageLinks/></div></header>
  <main className="mx-auto max-w-6xl px-5 sm:px-8">
  <div className="grid items-center gap-8 py-10 md:grid-cols-2 md:py-16"><div>
  <p className="mb-5 text-xs font-semibold uppercase tracking-[.16em] text-[#a73423]">Southern Min sound archive</p>

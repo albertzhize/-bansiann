@@ -1,3 +1,4 @@
+import { displayChinese } from "../siteLanguage";
 import React, { useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -148,7 +149,7 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
   const handleUseInSentence = (place: PlaceEntry) => {
     stopAllMinnanSpeech();
     setPlayingId(null);
-    onSendToTranslator(place.sampleZh, true);
+    onSendToTranslator(displayChinese(place.sampleZh), true);
   };
 
   const handlePlayRawTailo = async (key: string, label: string, tailo: string) => {
@@ -321,7 +322,7 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
         {/* 地名卡片网格 */}
         {visiblePlaces.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-dashed border-[#DADCE0] py-14 text-center text-sm text-[#5F6368]">
-            未找到与「<span className="font-semibold text-[#202124]">{query}</span>
+            未找到与「<span className="font-semibold text-[#202124]" translate="no">{query}</span>
             」匹配的地名，试试切换为“全部地名”或直接去{" "}
             <a
               href={buildSutianSearchUrl(query, "tai_su")}
@@ -386,7 +387,7 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
 
                     <div className="mt-3 flex items-baseline justify-between gap-2">
                       <h3 className="font-serif-editorial text-[21px] font-semibold tracking-tight text-[#202124]">
-                        {place.hanzi}
+                        <span translate="no">{place.hanzi}</span>
                       </h3>
                       <span className="font-mono-num text-[13.5px] font-semibold text-[#C83E2B]">
                         {displayTailo}

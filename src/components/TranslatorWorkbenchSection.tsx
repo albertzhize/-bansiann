@@ -1,3 +1,4 @@
+import { displayChinese } from "../siteLanguage";
 import {SpeechControls, useSpeechSettings} from "./SpeechControls";
 import {ReadingDesk} from "./ReadingDesk";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -378,7 +379,7 @@ const MoeEntryCard: React.FC<{
                             <div key={eIdx} className="space-y-0.5">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-medium text-[#202124]">
-                                  {ex.hanzi}
+                                  <span translate="no">{ex.hanzi}</span>
                                 </span>
                                 {ex.tailo && (
                                   <button
@@ -433,7 +434,7 @@ export const TranslatorWorkbenchSection: React.FC<
 
   // ---------- Tab 1：整段双向翻译与畅读状态 ----------
   const [direction, setDirection] = useState<Direction>("zh-to-nan");
-  const [inputText, setInputText] = useState<string>(SAMPLE_SENTENCES[0].zh);
+  const [inputText, setInputText] = useState<string>(() => displayChinese(SAMPLE_SENTENCES[0].zh));
   const [readingLayout, setReadingLayout] = useState<ReadingLayout>("fluent");
   const [romanFormat, setRomanFormat] = useState<RomanFormat>("tailo");
   const settings = useSpeechSettings();
@@ -919,7 +920,7 @@ export const TranslatorWorkbenchSection: React.FC<
       if (direction === "en-to-zh-nan" && pivotChinese.trim()) {
         setInputText(pivotChinese.trim());
       } else if (looksLikeEnglishInput(inputText)) {
-        setInputText(SAMPLE_SENTENCES[0].zh);
+        setInputText(displayChinese(SAMPLE_SENTENCES[0].zh));
       }
     }
   };
@@ -1255,7 +1256,7 @@ export const TranslatorWorkbenchSection: React.FC<
       if (!q) return true;
       const m = `${entry.mandarin} ${entry.aliases.join(" ")} ${entry.note}`.toLowerCase();
       const n = stripToneMarks(`${entry.hanzi} ${entry.tailo} ${entry.poj}`);
-      return m.includes(q.toLowerCase()) || n.includes(qNorm);
+      return m.includes(q.toLowerCase()) || displayChinese(m).includes(q.toLowerCase()) || n.includes(qNorm);
     });
   }, [curatedCategory, curatedQuery]);
 
@@ -1639,7 +1640,7 @@ export const TranslatorWorkbenchSection: React.FC<
                                         handleOpenWordContrast(p.zh);
                                       } else {
                                         setDirection("zh-to-nan");
-                                        setInputText(p.zh);
+                                        setInputText(displayChinese(p.zh));
                                       }
                                     }}
                                     className="rounded-lg border border-[#E8EAED] bg-white px-2.5 py-1.5 text-left transition-colors hover:border-[#C83E2B]/45 hover:bg-[#FFFDFC]"
@@ -1648,7 +1649,7 @@ export const TranslatorWorkbenchSection: React.FC<
                                       {p.zh}
                                     </div>
                                     <div className="mt-0.5 truncate text-[11px] text-[#C83E2B]">
-                                      {p.hanzi}{" "}
+                                      <span translate="no">{p.hanzi}</span>{" "}
                                       <span className="font-mono-num text-[10px] text-[#70757A]">
                                         {p.tailo}
                                       </span>
@@ -1705,7 +1706,7 @@ export const TranslatorWorkbenchSection: React.FC<
                                       handleStopSpeaking();
                                       setSelectedTokenWord(null);
                                       setInputText(
-                                        direction === "zh-to-nan" ? s.zh : s.nan
+                                        direction === "zh-to-nan" ? displayChinese(s.zh) : s.nan
                                       );
                                     }}
                                     className={`rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ${
@@ -1989,7 +1990,7 @@ export const TranslatorWorkbenchSection: React.FC<
                                                   key={globalIdx}
                                                   className="text-[#5F6368]"
                                                 >
-                                                  {tk.hanzi}
+                                                  <span translate="no">{tk.hanzi}</span>
                                                 </span>
                                               );
                                             }
@@ -2034,7 +2035,7 @@ export const TranslatorWorkbenchSection: React.FC<
                                                         : "hover:bg-[#F3F4F6] hover:text-[#1A5F9C]"
                                                 }`}
                                               >
-                                                {tk.hanzi}
+                                                <span translate="no">{tk.hanzi}</span>
                                               </span>
                                             );
                                           })}
@@ -2101,10 +2102,10 @@ export const TranslatorWorkbenchSection: React.FC<
                                           </p>
                                         )}
                                       <p className="text-[12.5px] leading-relaxed text-[#70757A]">
-                                        {sent.sourceSentence}
+                                        <span translate="no">{sent.sourceSentence}</span>
                                       </p>
                                       <p className="font-serif-editorial text-[19px] font-medium leading-[1.7] text-[#202124]">
-                                        {sent.hanzi}
+                                        <span translate="no">{sent.hanzi}</span>
                                       </p>
                                       <p className="font-mono-num text-[12.5px] leading-relaxed text-[#C83E2B]/90">
                                         {activeRomanSentence(sent.tailo, sent.poj)}
@@ -2151,7 +2152,7 @@ export const TranslatorWorkbenchSection: React.FC<
                                       key={idx}
                                       className="pb-0.5 font-serif-editorial text-[20px] text-[#70757A]"
                                     >
-                                      {tk.hanzi}
+                                      <span translate="no">{tk.hanzi}</span>
                                     </span>
                                   );
                                 }
@@ -2192,7 +2193,7 @@ export const TranslatorWorkbenchSection: React.FC<
                                           : ""
                                       }`}
                                     >
-                                      {tk.hanzi}
+                                      <span translate="no">{tk.hanzi}</span>
                                     </span>
                                   </button>
                                 );
@@ -2214,7 +2215,7 @@ export const TranslatorWorkbenchSection: React.FC<
                               <span className="inline-flex items-center gap-1.5">
                                 <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C98A00]" />
                                 <span>
-                                  <strong>「{singleWordInspect.place.hanzi}」为地名</strong>
+                                  <strong>「<span translate="no">{singleWordInspect.place.hanzi}</span>」为地名</strong>
                                   ，已保留原名并按习惯读音输出，不刻意做教育部辞典词义对照。
                                 </span>
                               </span>
@@ -2409,7 +2410,7 @@ export const TranslatorWorkbenchSection: React.FC<
                             </div>
                             <div className="pt-0.5">
                               <span className="font-serif-editorial text-lg font-semibold text-[#202124]">
-                                {selectedTokenObj.hanzi}
+                                <span translate="no">{selectedTokenObj.hanzi}</span>
                               </span>
                               <span className="font-mono-num ml-2.5 text-sm font-semibold text-[#C83E2B]">
                                 {selectedTokenObj.tailo}
@@ -2449,7 +2450,7 @@ export const TranslatorWorkbenchSection: React.FC<
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8EAED] bg-[#FAF9F7] px-4 py-3 text-xs">
                           <div>
                             <span className="font-serif-editorial text-base font-semibold text-[#202124]">
-                              {selectedTokenObj.hanzi}
+                              <span translate="no">{selectedTokenObj.hanzi}</span>
                             </span>{" "}
                             <span className="font-mono-num font-semibold text-[#C83E2B]">
                               {selectedTokenObj.tailo || "暂未注音"}
@@ -2520,7 +2521,7 @@ export const TranslatorWorkbenchSection: React.FC<
                                     </span>
                                     <ArrowRight className="h-3 w-3 text-[#C83E2B]" />
                                     <span className="font-serif-editorial font-semibold text-[#1A5F9C]">
-                                      {d.resolvedHanzi}
+                                      <span translate="no">{d.resolvedHanzi}</span>
                                     </span>
                                     {d.resolvedTailo !== "—" && (
                                       <span className="font-mono-num text-[10.5px] text-[#C83E2B]">
@@ -2724,7 +2725,7 @@ export const TranslatorWorkbenchSection: React.FC<
                                       )}
                                     </div>
                                     <p className="font-serif-editorial mt-1 text-[14px] text-[#202124]">
-                                      {seg.hanzi}
+                                      <span translate="no">{seg.hanzi}</span>
                                     </p>
                                     <p className="font-mono-num mt-0.5 truncate text-[11px] text-[#5F6368]">
                                       {seg.tailo}
@@ -2811,7 +2812,7 @@ export const TranslatorWorkbenchSection: React.FC<
                             EN
                           </span>
                         )}
-                        <span className="truncate">{h.input}</span>
+                        <span className="truncate"><span translate="no">{h.input}</span></span>
                       </button>
                     ))}
                   </div>
@@ -2912,7 +2913,7 @@ export const TranslatorWorkbenchSection: React.FC<
 
                         <div className="mt-5 flex flex-wrap items-baseline gap-3">
                           <span className="font-serif-editorial text-3xl font-semibold text-[#202124]">
-                            {contrastResult.place.hanzi}
+                            <span translate="no">{contrastResult.place.hanzi}</span>
                           </span>
                           {contrastResult.place.oldName && (
                             <span className="text-xs text-[#70757A]">
@@ -2986,7 +2987,7 @@ export const TranslatorWorkbenchSection: React.FC<
                             type="button"
                             onClick={() => {
                               setDirection("zh-to-nan");
-                              setInputText(contrastResult.place.sampleZh);
+                              setInputText(displayChinese(contrastResult.place.sampleZh));
                               setActiveTab("translate");
                             }}
                             className="inline-flex items-center gap-1 rounded-full border border-[#DADCE0] bg-white px-3.5 py-2 text-xs font-medium text-[#202124] hover:border-[#C83E2B]/50 hover:text-[#C83E2B]"
@@ -3071,7 +3072,7 @@ export const TranslatorWorkbenchSection: React.FC<
                                 )}
                               </div>
                               <div className="font-serif-editorial text-2xl font-semibold text-[#202124] sm:text-[28px]">
-                                {activeContrastOption.hanzi}
+                                <span translate="no">{activeContrastOption.hanzi}</span>
                               </div>
                             </div>
                           </div>
@@ -3147,7 +3148,7 @@ export const TranslatorWorkbenchSection: React.FC<
                                     }`}
                                   >
                                     <span className="font-serif-editorial">
-                                      {opt.hanzi}
+                                      <span translate="no">{opt.hanzi}</span>
                                     </span>
                                     <span className="font-mono-num text-[10.5px] opacity-80">
                                       {opt.tailo}
@@ -3306,7 +3307,7 @@ export const TranslatorWorkbenchSection: React.FC<
                               </span>
                               <ArrowRight className="h-3 w-3 shrink-0 text-[#9AA0A6]" />
                               <span className="font-serif-editorial text-[15px] font-medium text-[#1A5F9C]">
-                                {item.hanzi}
+                                <span translate="no">{item.hanzi}</span>
                               </span>
                               <span
                                 className={`ml-auto shrink-0 rounded px-1.5 py-0.5 text-[10px] ${
@@ -3406,7 +3407,7 @@ export const TranslatorWorkbenchSection: React.FC<
                             {entry.mandarin}
                           </div>
                           <div className="mt-0.5 truncate text-xs text-[#5F6368]">
-                            {entry.hanzi} · {entry.tailo}
+                            <span translate="no">{entry.hanzi}</span> · {entry.tailo}
                           </div>
                         </button>
                       );
@@ -3420,7 +3421,7 @@ export const TranslatorWorkbenchSection: React.FC<
                           {activeCurated.mandarin}
                         </p>
                         <h3 className="mt-1 font-serif-editorial text-3xl font-semibold text-[#202124]">
-                          {activeCurated.hanzi}
+                          <span translate="no">{activeCurated.hanzi}</span>
                         </h3>
                       </div>
                       <button
@@ -3551,7 +3552,7 @@ export const TranslatorWorkbenchSection: React.FC<
                             }`}
                           >
                             <div className="font-serif-editorial text-lg font-semibold text-[#202124]">
-                              {syl.hanzi}
+                              <span translate="no">{syl.hanzi}</span>
                             </div>
                             <div className="font-mono-num text-[10.5px] text-[#5F6368]">
                               {syl.tailo}

@@ -1,3 +1,4 @@
+import {displayChinese,taiwan,useLanguage} from "../siteLanguage";
 import {useSpeechSettings} from "./SpeechControls";
 import type {VoiceOptions} from "./NaturalSpeech";
 import {NaturalDesk} from "./NaturalDesk";
@@ -35,7 +36,8 @@ function detect(s:string):Lang{
  return readHokkien(s).choices.length||/[a-z][1-9]|[̍ⁿ͘]/iu.test(s.normalize("NFD"))?"nan":"en";
 }
 function LanguageBar({source,target,english,onChange}:{source:Source;target:Lang;english:boolean;onChange:(a:Source,b:Lang,swap?:boolean)=>void}){
- const labels=english?{auto:"Detect language",en:"English",nan:"Hokkien",zh:"Chinese (Simplified)"}:{auto:"检测语言",en:"英语",nan:"闽南话",zh:"中文（简体）"};
+ const traditional=useLanguage()==="zh-TW";
+ const labels=english?{auto:"Detect language",en:"English",nan:"Hokkien",zh:"Chinese (Simplified)"}:{auto:"检测语言",en:"英语",nan:"闽南话",zh:traditional?"中文（繁體）":"中文（简体）"};
  function side(left:boolean){
   const langs:Source[]=left?["auto","en","nan","zh"]:["nan","zh","en"];
   const selected=left?source:target;
@@ -109,7 +111,7 @@ export function ReadingDesk({english=false,initial="li ho",native,children,voice
    }else{
     const result=englishPhrase(input)?{chinese:englishPhrase(input)}:await translateEnglishToChinese(input);
     if(!result.chinese)throw Error();
-    if(current===seq.current)setPivot(result.chinese);
+    if(current===seq.current)setPivot(displayChinese(result.chinese));
    }
   }catch{if(current===seq.current)report(t("Translation unavailable. Try a sample or edit the Mandarin text.","在线翻译不可用，可换用示例或修改中文。"))}
   finally{if(current===seq.current)setBusy(false)}
@@ -129,7 +131,9 @@ export function ReadingDesk({english=false,initial="li ho",native,children,voice
   });
  }
 
- const answer=dest==="en"?meaning:dest==="zh"?(reverse?out.zh:pivot):out.han;
+ const language=useLanguage();
+ const mandarin=reverse?out.zh:pivot;
+ const answer=dest==="en"?meaning:dest==="zh"?(language==="zh-TW"?taiwan(mandarin):mandarin):out.han;
  const natural=dest==="nan"&&!reverse;
  const showNative=!!native&&advanced&&natural;
  const swapOutput=showNative?native!.result:natural?naturalValue:answer;
@@ -138,17 +142,17 @@ export function ReadingDesk({english=false,initial="li ho",native,children,voice
    if(swap){left=dest;right=mode}
    const text=swap?(swapOutput||previous):previous;
    setAdvanced(false);change(text);
-   if(left==="en"&&swap&&!showNative&&out.zh)setPivot(out.zh);
+   if(left==="en"&&swap&&!showNative&&out.zh)setPivot(displayChinese(out.zh));
    setSource(left);setTarget(right);
 
  }
- const credits=<details className="data-notices"><summary>{t("Additional data credits & licences","补充数据来源与授权")}</summary><p>{notices}</p></details>;
+ const credits=<details className="data-notices"><summary>{t("Additional data credits & licences","补充数据来源与授权")}</summary><p translate="no">{notices}</p></details>;
  const bar=<LanguageBar source={source} target={dest} english={english} onChange={switchPair}/>;
  if(natural&&!showNative)return <>{bar}<NaturalDesk en={english} isEnglish={mode==="en"} text={input} setText={change} bridge={translateEnglishToChinese} voice={voice??{settings,accentId:"amoy"}} onOutput={publish} onAdvanced={native?zh=>{native.switchTo("zh",zh);setSource("zh");setAdvanced(true)}:undefined}/>{credits}</>;
  if(showNative){
   const han=native!.result.replace(/[。！？.!?]/g,"").trim();
   const lex=findWord(han),specific=lex?.[region]||regional(han)?.[region];
-  return <>{bar}<button className="m-3 rounded-xl border px-4 py-2" onClick={()=>{change(native!.value);setAdvanced(false)}}>{t("← Contextual translation","← 返回自然翻译")}</button>{children}<details className="r-panel"><summary>{t("Regional readings & character meanings","四地读音及逐字释义")}</summary><div className="reader p-5"><div className="r-list">{regions.map(([id,en,zh])=><button type="button" key={id} aria-pressed={region===id} onClick={()=>choose(id)}>{t(en,zh)}</button>)}</div><p>{specific||t("No verified reading for the entire phrase. Check each character below.","暂无整句地区读音，以下仅列逐字参考。")}</p>{Array.from(new Set(Array.from(han).filter(c=>/\p{Script=Han}/u.test(c)))).map(c=><p key={c}>{c} · {regional(c)?.[region]||"—"} · {definition(c)||"—"}</p>)}</div></details>{credits}</>
+  return <>{bar}<button className="m-3 rounded-xl border px-4 py-2" onClick={()=>{change(native!.value);setAdvanced(false)}}>{t("← Contextual translation","← 返回自然翻译")}</button>{children}<details className="r-panel"><summary>{t("Regional readings & character meanings","四地读音及逐字释义")}</summary><div className="reader p-5"><div className="r-list">{regions.map(([id,en,zh])=><button type="button" key={id} aria-pressed={region===id} onClick={()=>choose(id)}>{t(en,zh)}</button>)}</div><p>{specific||t("No verified reading for the entire phrase. Check each character below.","暂无整句地区读音，以下仅列逐字参考。")}</p>{Array.from(new Set(Array.from(han).filter(c=>/\p{Script=Han}/u.test(c)))).map(c=><p key={c}><span translate="no">{c}</span> · {regional(c)?.[region]||"—"} · {definition(c)||"—"}</p>)}</div></details>{credits}</>
  }
  return <>{bar}<div className="reader">
   {source==="auto"&&<small className="px-5 pt-3">{t("Detected","识别为")} · {mode==="nan"?t("Hokkien","闽南话"):mode==="zh"?t("Mandarin","中文"):t("English","英语")}</small>}
@@ -159,7 +163,7 @@ export function ReadingDesk({english=false,initial="li ho",native,children,voice
    <details><summary>{t("Tone marks & Hokkien keyboard","声调符号与闽南话键盘")}</summary>
     <div className="r-list">{keys.map(k=><button key={k} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>insert(k)}>{k}</button>)}</div>
    </details>
-   {out.choices.length>1&&<><p>{t("Choose the intended meaning","选择符合原意的词")}</p><div className="r-list">{out.choices.map((w,i)=><button key={i} aria-pressed={selected===i} onClick={()=>{change(input);select(i)}}>{w.han} · {w.tl} · {english&&w.en?w.en:w.zh}</button>)}</div></>}</>}
+   {out.choices.length>1&&<><p>{t("Choose the intended meaning","选择符合原意的词")}</p><div className="r-list">{out.choices.map((w,i)=><button key={i} aria-pressed={selected===i} onClick={()=>{change(input);select(i)}}><span translate="no">{w.han}</span> · {w.tl} · {english&&w.en?w.en:w.zh}</button>)}</div></>}</>}
    {mode==="en"&&<><button className="r-go" disabled={!input.trim()||busy} onClick={request}>{busy?"…":t("Translate","翻译")}</button>
     <label>{t("Mandarin bridge · editable","中文中间译文 · 可修改")}<input value={pivot} disabled={busy} onChange={e=>{stop();setPivot(e.target.value)}}/></label>
     <small>{t("Beyond local examples, English text goes to ","例句以外的英文发送给 ")}Google / MyMemory.</small></>}
@@ -169,12 +173,12 @@ export function ReadingDesk({english=false,initial="li ho",native,children,voice
   </div>
   <div aria-live="polite" className="r-result">
     <small>{dest==="en"?"English":dest==="zh"?t("Mandarin","普通话"):t("Hokkien","闽南话")}</small>
-    <strong>{answer||"—"}</strong>
-    {reverse&&<p>{out.han} {dest==="en"&&out.han!==out.zh&&<> · {t("Mandarin","普通话")} {out.zh}</>}</p>}
+    <strong translate="no">{answer||"—"}</strong>
+    {reverse&&<p><span translate="no">{out.han}</span> {dest==="en"&&out.han!==out.zh&&<> · {t("Mandarin","普通话")} {out.zh}</>}</p>}
     {(reverse||dest==="nan")&&<>
     <dl>{[["Tâi-lô",out.tl],["Pe̍h-ōe-jī",poj(out.tl)],[t("Tone numbers","数字调"),numeric(out.tl)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value||"—"}</dd></div>)}</dl>
-    {out.missing.length>0&&<p>{t("Unresolved · any reading shown is a reference only","待核实 · 所列字音仅供参考")} {Array.from(new Set(out.missing)).map(ch=><a key={ch} target="_blank" rel="noreferrer" href={"https://www.moedict.tw/'"+encodeURIComponent(ch)}>{ch} ↗ </a>)}</p>}
-    {chars.length>0&&<details><summary>{t("Character meanings & regional readings","逐字释义与地区读音")}</summary>{chars.map(ch=><p key={ch}><a href={"https://en.wiktionary.org/wiki/"+encodeURIComponent(ch)} target="_blank" rel="noreferrer">{ch}</a> · {regional(ch)?.[region]||"—"} · {definition(ch)||t("Look up online","联网补查")}</p>)}<small>Unihan · WikiHan / Wiktionary · CC BY-SA</small></details>}
+    {out.missing.length>0&&<p>{t("Unresolved · any reading shown is a reference only","待核实 · 所列字音仅供参考")} {Array.from(new Set(out.missing)).map(ch=><a key={ch} translate="no" target="_blank" rel="noreferrer" href={"https://www.moedict.tw/'"+encodeURIComponent(ch)}>{ch} ↗ </a>)}</p>}
+    {chars.length>0&&<details><summary>{t("Character meanings & regional readings","逐字释义与地区读音")}</summary>{chars.map(ch=><p key={ch}><a href={"https://en.wiktionary.org/wiki/"+encodeURIComponent(ch)} target="_blank" rel="noreferrer" translate="no">{ch}</a> · {regional(ch)?.[region]||"—"} · {definition(ch)||t("Look up online","联网补查")}</p>)}<small>Unihan · WikiHan / Wiktionary · CC BY-SA</small></details>}
     <div className="r-list">{regions.map(([id,en,zh])=><button key={id} aria-pressed={id===region} onClick={()=>choose(id)}>{t(en,zh)}</button>)}</div>
     <p>{variant||t("No verified regional reading. The general reading is shown above.","暂无该地区读音，上方为通用参考。")}</p>
     <button className="r-go" disabled={!out.tl||!!out.missing.length} onClick={play}>{audio==="…"?t("Stop","停止"):t("Taiwan voice / tone demo","台湾参考音 / 声调演示")}</button>
