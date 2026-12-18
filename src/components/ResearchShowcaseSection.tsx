@@ -1,4 +1,4 @@
-import {useAccent} from "../useAccent";
+import {useToneAccent} from "../useAccent";
 import React, { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -66,7 +66,7 @@ function interpolateAlongPoints(
 }
 
 export const ResearchShowcaseSection: React.FC = () => {
-  const [accentId, setAccentId] = useAccent();
+  const [accentId, setAccentId] = useToneAccent();
   const [selectedToneNum, setSelectedToneNum] = useState<ToneSlot["num"]>(2);
   const [displayMode, setDisplayMode] = useState<CurveDisplayMode>("both");
   const [register, setRegister] = useState<VoiceRegister>("alto");
@@ -242,7 +242,7 @@ export const ResearchShowcaseSection: React.FC = () => {
                 <strong className="font-medium text-[#202124]">
                   赵元任五度制音高轮廓
                 </strong>
-                ，并实时对比泉州、厦门、漳州三地的单字本调与连读变调曲线。
+                ，并实时对比泉州、厦门、漳州三地的单字本调与连读变调曲线。这里仅演示音高，不改变全站朗读。泉州腔和漳州腔暂不支持人声朗读。
               </p>
             </div>
 

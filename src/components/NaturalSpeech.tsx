@@ -1,6 +1,5 @@
-import {accentName} from "../accents";
 import {useCallback, useEffect, useRef, useState} from "react";
-import type {DialectAccentId} from "../data/minnanData";
+import type {PlaybackAccent} from "../accents";
 import type {Choice, Part} from "../natural";
 import {lookupAtlasCharSync, lookupCompoundHeadword} from "../utils/hanziCorpus";
 import {tailoPhraseToContours} from "../utils/minnanTranslator";
@@ -8,7 +7,7 @@ import {buildParagraphSegments, speakParagraphSegments, stopAllMinnanSpeech, typ
 import {getSharedAudioContext} from "../utils/toneAudio";
 import {SpeechControls, type SpeechSettings} from "./SpeechControls";
 
-export type VoiceOptions = {accentId: DialectAccentId; settings: SpeechSettings};
+export type VoiceOptions = {accentId: PlaybackAccent; settings: SpeechSettings};
 
 function recording(han: string, tl: string) {
   const normalize = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, "-");
@@ -19,7 +18,7 @@ function recording(han: string, tl: string) {
 }
 
 // Read the selected pronunciation directly, including edits and alternate translations.
-function segmentsFor(parts: Part[], choices: Choice[], accentId: DialectAccentId) {
+function segmentsFor(parts: Part[], choices: Choice[], accentId: PlaybackAccent) {
   return buildParagraphSegments(choices.map(({han,tl}, i) => {
     const isPunct = parts[i].pos === "标点";
     const next = parts[i+1]?.pos === "标点" ? choices[i+1].han : "";
@@ -44,7 +43,7 @@ export function useNaturalSpeech({accentId, settings}: VoiceOptions, text: strin
   const hush = useCallback(() => {cancel(); setPlayback(undefined)}, [cancel]);
   useEffect(() => {hush(); return cancel}, [hush, cancel, text, style, compare, accentId]);
 
-  async function toggle(id: string, segments: ParagraphSegment[], pitchOnly = false) {
+  async function toggle(id: string, segments: ParagraphSegment[]) {
     hush();
     if (playback?.id === id && playback.status) return;
     const token = generation.current;
@@ -52,7 +51,7 @@ export function useNaturalSpeech({accentId, settings}: VoiceOptions, text: strin
     let failed = false;
     try {
       await speakParagraphSegments({
-        segments, accentId, engine: pitchOnly ? "tone" : settings.enginePref, rate: settings.speechRate,
+        segments, accentId, engine: settings.enginePref, rate: settings.speechRate,
         onStatus: status => {
           if (generation.current === token && status.state !== "idle" && status.state !== "error")
             setPlayback({id, status});
@@ -76,12 +75,7 @@ export function NaturalSpeech({reader, id, parts, choices, en}: {
   const segments = segmentsFor(parts, choices, accentId);
   const missing = parts.some(p=>p.missing);
   return <>
-    {accentId!=="amoy"&&<div className="nat-tools nat-pitch">
-      <button type="button" disabled={missing||!segments.length} onClick={()=>void reader.toggle(id,segments,true)}>
-        {current?.status?(en?"Stop":"停止"):(en?"Play pitch · ":"听声调 · ")+accentName(accentId,en)}
-      </button>
-      <small>{en?"Unmatched words keep the common reading. Online voices use Taiwan references.":"未匹配的词保留通行音。在线人声为台湾参考音。"}</small>
-    </div>}
+    <small className="nat-hint">{en?"Xiamen reference · Taiwanese voices only":"厦门通行音 · 在线人声仅提供台湾腔"}</small>
     <div className="nat-speech">
       <SpeechControls settings={settings} count={segments.length} en={en}
         disabled={missing || !segments.length} status={current?.status}

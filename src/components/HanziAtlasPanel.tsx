@@ -10,7 +10,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { DialectAccentId } from "../data/minnanData";
+import type {PlaybackAccent} from "../accents";
 import {
   HANZI_SOURCE_LABELS,
   HANZI_STATS,
@@ -59,7 +59,7 @@ const PINYIN_LETTERS = [
 const PAGE_SIZE = 60;
 
 interface HanziAtlasPanelProps {
-  accentId: DialectAccentId;
+  accentId: PlaybackAccent;
   speechRate: number;
   onInspectInContrast: (word: string) => void;
   onSendToTranslator: (text: string) => void;
@@ -252,7 +252,7 @@ export const HanziAtlasPanel: React.FC<HanziAtlasPanelProps> = ({
           字）
         </span>
         <span className="font-mono-num text-[11px] text-[#70757A]">
-          点击任意字卡即播纯闽南正音
+          点击字卡试听通行音，在线人声来自台湾
         </span>
       </div>
 

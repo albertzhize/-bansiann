@@ -1,5 +1,4 @@
-import {useAccent} from "../useAccent";
-import {placeReading,accentName} from "../accents";
+import {placeReading, PLAYBACK_ACCENT as accentId} from "../accents";
 import { displayChinese } from "../siteLanguage";
 import React, { useMemo, useState } from "react";
 import {
@@ -14,7 +13,6 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { DialectAccentId } from "../data/minnanData";
 import {
   HISTORIC_RENAMES,
   MINNAN_PLACES,
@@ -52,15 +50,10 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
   const [onlySpecial, setOnlySpecial] = useState(false);
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
-  const [accentId, setAccentId] = useAccent();
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string>("");
   const pending = React.useRef(0);
-  React.useEffect(() => {
-    setPlayingId(null);
-    setStatusNote("");
-    return () => { pending.current++; };
-  }, [accentId]);
+  React.useEffect(() => () => { pending.current++; }, []);
   const [featureTab, setFeatureTab] = useState<"sister" | "renames">("sister");
 
   const regionCounts = useMemo(() => {
@@ -95,11 +88,12 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
       if (!q) return true;
       const han = `${p.zh} ${p.hanzi} ${p.oldName ?? ""} ${(p.altZh ?? []).join(" ")} ${p.regionLabel} ${p.specialty ?? ""} ${p.note}`.toLowerCase();
       const hanSimp = tradToSimp(han);
-      const selected = placeReading(p, accentId)?.tl || p.tailo;
+      const variants = ["amoy", "quanzhou", "zhangzhou"] as const;
+      const selected = variants.map(id => placeReading(p,id)?.tl).join(" ");
       const rom = stripToneMarks(`${p.tailo} ${tailoToPoj(p.tailo)} ${selected} ${tailoToPoj(selected)}`);
       return han.includes(qSimp) || hanSimp.includes(qSimp) || rom.includes(qNorm);
     });
-  }, [region, onlySpecial, query, accentId]);
+  }, [region, onlySpecial, query]);
 
   const showLimit =
     region === "all" && !onlySpecial && !query.trim() && !expanded
@@ -119,13 +113,13 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
     setPlayingId(place.id);
     setStatusNote(`正在播报「${place.hanzi}」纯闽南语读音…`);
 
-    const tailo = placeReading(place, accentId)?.tl || place.tailo;
+    const tailo = placeReading(place,accentId)?.tl ?? place.tailo;
 
     // 尝试异步查阅萌典辞典 ID，并严格按地名臺羅拼音核对（匹配才播 R2 真人音，绝不串台）
     let moeId: string | undefined;
     try {
       const moe = await fetchMoeEntry(place.hanzi);
-      if (tailo === place.tailo) moeId = pickBestHeteronym(moe, tailo)?.id || undefined;
+      moeId = pickBestHeteronym(moe, tailo)?.id || undefined;
     } catch {
       moeId = undefined;
     }
@@ -217,29 +211,7 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
               </p>
             </div>
 
-            <div className="inline-flex w-fit rounded-full border border-[#DADCE0] bg-[#FAF9F7] p-1 text-xs">
-              {(["amoy", "quanzhou", "zhangzhou"] as DialectAccentId[]).map(
-                (id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={accentId === id}
-                    onClick={() => {
-                      stopAllMinnanSpeech();
-                      setPlayingId(null);
-                      setAccentId(id);
-                    }}
-                    className={`rounded-full px-3 py-1.5 font-medium transition-colors ${
-                      accentId === id
-                        ? "bg-[#202124] text-white"
-                        : "text-[#5F6368] hover:text-[#202124]"
-                    }`}
-                  >
-                    {id === "amoy" ? "通行／厦" : id === "quanzhou" ? "泉州腔" : "漳州腔"}
-                  </button>
-                )
-              )}
-            </div>
+            <p className="max-w-sm rounded-xl bg-[#f5f9fc] p-4 text-sm leading-relaxed text-[#354755]">地名按厦门通行音朗读，在线人声来自台湾。泉州腔和漳州腔仅供文字对比，暂不支持朗读。</p>
           </div>
         </EditorialReveal>
 
@@ -353,8 +325,9 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
                 place.region === "xiamen-kinmen" ||
                 place.region === "zhangzhou" ||
                 place.region === "fujian-other";
-              const local = placeReading(place, accentId);
-              const displayTailo = local?.tl || place.tailo;
+              const displayTailo = placeReading(place,accentId)?.tl ?? place.tailo;
+              const q = placeReading(place,"quanzhou")?.tl;
+              const z = placeReading(place,"zhangzhou")?.tl;
 
               return (
                 <article
@@ -399,8 +372,8 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
                         {displayTailo}
                       </span>
                     </div>
-                    {accentId !== "amoy" && <small className="text-[#706451]">
-                      {local ? accentName(accentId) : "通行音"} · 台湾参考人声
+                    {(q || z) && <small className="place-comparison text-[#706451]">
+                      仅供对比 · {[q && "泉州 "+q, z && "漳州 "+z].filter(Boolean).join(" ／ ")}
                     </small>}
 
                     <div className="mt-0.5 flex items-center justify-between text-[11px] text-[#70757A]">
@@ -499,7 +472,7 @@ export const PlaceNamesAtlasSection: React.FC<PlaceNamesAtlasSectionProps> = ({
                     海峡地名密码：同名乡愁与百年改名留音
                   </h3>
                   <p className="text-xs text-[#5F6368]">
-                    点击任意读音标签，直接以纯闽南语试听
+                    点击读音标签，按厦门通行音试听
                   </p>
                 </div>
               </div>

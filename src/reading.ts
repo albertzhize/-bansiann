@@ -73,7 +73,7 @@ const byKey=new Map<string,Entry[]>(), byWord=new Map<string,Entry>();
 function add(e:Entry){
  if(!e.han||!e.tl)return;
  const forms=[e.han,simplify(e.han),e.tl,poj(e.tl),...(e.aliases||[])];
- for(const id of ["quanzhou","zhangzhou"] as const){
+ for(const id of ["amoy","quanzhou","zhangzhou"] as const){
   const local=accentReading(e,id);
   if(local)forms.push(local.tl,poj(local.tl));
  }
@@ -116,7 +116,7 @@ export function readHokkien(input:string,selection=0){
    const normalized=numberForm(/\d/.test(group)?group:numeric(group));
    const ranked=[...whole];
    if(/[0-9\u0300-\u036f]/.test(group.normalize("NFD"))){
-    const score=(r:Entry)=>[r.tl,accentReading(r,"quanzhou")?.tl,accentReading(r,"zhangzhou")?.tl].some(tl=>tl&&(numberForm(numeric(tl))===normalized||numberForm(numeric(poj(tl)))===normalized))?1:0;
+    const score=(r:Entry)=>[r.tl,accentReading(r,"amoy")?.tl,accentReading(r,"quanzhou")?.tl,accentReading(r,"zhangzhou")?.tl].some(tl=>tl&&(numberForm(numeric(tl))===normalized||numberForm(numeric(poj(tl)))===normalized))?1:0;
     ranked.sort((a,b)=>score(b)-score(a));
    }
    if(groups.length===1)choices.push(...ranked);

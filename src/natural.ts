@@ -209,9 +209,10 @@ export function localReading(choice:Choice,accent:Accent){
  const entry=findWord(choice.han);
  return accentReading(entry?.han===choice.han&&entry.tl===choice.tl?entry:choice,accent);
 }
-export function compose(parts:Part[],picks:Saved={},pref:Saved={},context="",accent:Accent="amoy"){
+// Without a playback profile, preserve the lexical reading for dictionary use.
+export function compose(parts:Part[],picks:Saved={},pref:Saved={},context="",accent?:Accent){
  const baseChoices=parts.map((p,i)=>p.items.find(x=>idOf(x)===(picks[i]||pref[context+"|"+p.id]))||p.items[0]);
- const readings=baseChoices.map((c,i)=>parts[i].missing||parts[i].approx?undefined:localReading(c,accent));
+ const readings=baseChoices.map((c,i)=>!accent||parts[i].missing||parts[i].approx?undefined:localReading(c,accent));
  const choices=baseChoices.map((c,i)=>readings[i]?{...c,tl:readings[i]!.tl}:c);
  const han=choices.map(c=>c.han).join("");
  const tl=choices.map(c=>c.tl).filter(Boolean).join(" ").replace(/\s+--/g,"--").replace(/\s+([。！？；，、：,.!?;:])/g,"$1").replace(/[ \t]+/g," ").trim();

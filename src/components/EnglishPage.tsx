@@ -1,5 +1,6 @@
-import {useAccent} from "../useAccent";
-import {placeReading,accentName} from "../accents";
+import {useToneAccent} from "../useAccent";
+import {PlaybackInfo} from "./PlaybackInfo";
+import {placeReading} from "../accents";
 import {LanguageLinks} from "./LanguageLinks";
 import {useEffect,useState} from "react";
 import {FourDotMark} from "./MotionPrimitives";
@@ -16,12 +17,12 @@ const normalize=(s:string)=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u
 export function EnglishPage(){
  const [filter,setFilter]=useState("");
  const [query,look]=useState("食");
- const [accent,setAccent]=useAccent();
+ const [accent,setAccent]=useToneAccent();
  const [ready,refresh]=useState(false);
  const [count,show]=useState(8);
  const [seed,setSeed]=useState("li ho");
  useEffect(()=>{void Promise.all([ensureCompoundsLoaded(),ensureAtlasLoaded()]).then(()=>refresh(true));return ()=>{stopTonePlayback();stopAllMinnanSpeech()}},[]);
- const places=MINNAN_PLACES.filter(p=>normalize([p.zh,p.hanzi,p.tailo,placeReading(p,accent)?.tl,p.altZh?.join(""),names[p.zh]||""].join(" ")).includes(normalize(filter)));
+ const places=MINNAN_PLACES.filter(p=>normalize([p.zh,p.hanzi,p.tailo,placeReading(p,"amoy")?.tl,placeReading(p,"quanzhou")?.tl,placeReading(p,"zhangzhou")?.tl,p.altZh?.join(""),names[p.zh]||""].join(" ")).includes(normalize(filter)));
  const go=(id:string)=>document.getElementById(id)?.scrollIntoView({behavior:"smooth"});
  const heading="font-serif-editorial text-3xl sm:text-4xl mb-6";
  const block="scroll-mt-20 border-t border-[#dadce0] py-12 sm:py-16";
@@ -39,20 +40,16 @@ export function EnglishPage(){
  </div><img src="./images/minnan-courtyard.jpg" alt="Illustration of a southern Fujian courtyard" className="aspect-[4/3] w-full rounded-3xl object-cover"/></div>
  <section id="Translate" className={block}><h2 className={heading}>Translate a phrase</h2>
  <p className="mb-5">Try <b>li ho</b> or <b>tsiah pa bue</b>. Tone marks are optional. When several words sound alike, choose the meaning you want.</p>
- <label className="mb-4 flex flex-wrap items-center gap-3 text-sm">Reading accent
-   <select className="rounded-lg border border-gray-300 p-2" value={accent} onChange={e=>setAccent(e.target.value as DialectAccentId)}>
-     {Object.values(ACCENT_TONE_SYSTEMS).map(a=><option key={a.id} value={a.id}>{accentName(a.id,true)}</option>)}
-   </select>
- </label>
+ <div className="mb-4"><PlaybackInfo en/></div>
  <ReadingDesk english key={seed} initial={seed}/>
  <div className="mt-6 flex flex-wrap items-center gap-4"><label>Look up a character <input className="ml-2 w-20 rounded-lg border border-gray-300 p-2 text-xl" value={query} maxLength={4} onChange={e=>look(e.target.value)}/></label>
  {Array.from(query.trim()).map((ch,i)=><a className="text-[#1a5f9c]" key={i} href={"https://www.moedict.tw/'"+encodeURIComponent(ch)} target="_blank" rel="noreferrer">{ch} · {(ready&&lookupAtlasCharSync(ch)?.readings)||lookupInlineHanzi(ch)?.tailo||"Check dictionary"} ↗</a>)}</div></section>
- <section id="Places" className={block}><h2 className={heading}>Place names</h2><p>Search by Tâi-lô, Chinese characters or a major city’s English name. Select a place to open it in the translator.</p>
+ <section id="Places" className={block}><h2 className={heading}>Place names</h2><p>Search by Tâi-lô, Chinese characters or a major city’s English name. Select a place to open it in the translator and compare available readings.</p>
  <input type="search" aria-label="Search places" className="my-5 w-full rounded-xl border border-gray-300 p-3" placeholder="Try Xiamen, Tâi-pak or 泉州" value={filter} onChange={e=>{setFilter(e.target.value);show(8)}}/>
- <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{places.slice(0,count).map(p=><button key={p.id} onClick={()=>{setSeed(p.hanzi);go("Translate")}} className="rounded-xl bg-[#f6f8fa] p-4 text-left hover:bg-[#edf4fb]"><b className="block text-xl">{p.hanzi}</b><span className="text-[#1a5f9c]">{placeReading(p,accent)?.tl||p.tailo}</span><small className="block">{names[p.zh]}{accent!=="amoy"&&!placeReading(p,accent)&&" · Common"}</small></button>)}</div>
+ <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{places.slice(0,count).map(p=><button key={p.id} onClick={()=>{setSeed(p.hanzi);go("Translate")}} className="rounded-xl bg-[#f6f8fa] p-4 text-left hover:bg-[#edf4fb]"><b className="block text-xl">{p.hanzi}</b><span className="text-[#1a5f9c]">{placeReading(p,"amoy")?.tl||p.tailo}</span><small className="block">{names[p.zh]}</small></button>)}</div>
  {!places.length&&<p>No matching place. Try a shorter spelling.</p>}{places.length>count&&<button onClick={()=>show(count+16)} className="mt-5 underline">Show more ({places.length-count} left)</button>}</section>
  <section id="Tones" className={block}><h2 className={heading}>Hear the tones</h2>
- <p>Pitch runs from 1 (low) to 5 (high). Select a syllable to hear its pitch alone. These are generated tones, not voice recordings.</p>
+ <p>Pitch runs from 1 (low) to 5 (high). Select a syllable to hear its pitch alone. This pitch demo is independent of speech playback. Quanzhou and Zhangzhou voices are unavailable.</p>
  <select aria-label="Tone system" value={accent} onChange={e=>setAccent(e.target.value as DialectAccentId)} className="my-5 rounded-lg border border-gray-300 p-2">{Object.values(ACCENT_TONE_SYSTEMS).map(a=><option value={a.id} key={a.id}>{a.enName}</option>)}</select>
  <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{ACCENT_TONE_SYSTEMS[accent].tones.map(a=><button key={a.num} disabled={!a.citation} onClick={()=>a.citation&&playSingleTone(a.citation,{isChecked:a.isChecked})} className="rounded-xl border border-gray-200 p-4 text-left hover:border-[#1a5f9c] disabled:opacity-50"><span className="text-xs">Tone {a.num}</span><b className="my-2 block text-xl">{a.exampleChar} {a.exampleTailo}</b>{a.citation?"▶ Pitch "+a.citation:"Merged tone"}</button>)}</div></section>
  <section id="Culture" className={block}><h2 className={heading}>Culture &amp; history</h2>

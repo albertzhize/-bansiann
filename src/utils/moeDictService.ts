@@ -1,4 +1,5 @@
-import { ACCENT_TONE_SYSTEMS, DialectAccentId } from "../data/minnanData";
+import type {PlaybackAccent} from "../accents";
+import { ACCENT_TONE_SYSTEMS } from "../data/minnanData";
 import {
   SequenceSyllable,
   getMasterAudioInput,
@@ -1073,7 +1074,7 @@ export function buildParagraphSegments(
 export async function speakMinnanShortPhrase(options: {
   hanzi?: string;
   tailo: string;
-  accentId: DialectAccentId;
+  accentId: PlaybackAccent;
   toneContours: { contour: string; isChecked: boolean; isPhraseFinal?: boolean }[];
   moeId?: string;
   rate?: number;
@@ -1377,7 +1378,7 @@ export async function speakParagraphSegments(options: {
   segments: ParagraphSegment[];
   startIndex?: number;
   singleSegmentOnly?: boolean;
-  accentId: DialectAccentId;
+  accentId: PlaybackAccent;
   engine: SpeechEnginePreference;
   rate: number;
   onStatus: (status: SpeakStatus) => void;

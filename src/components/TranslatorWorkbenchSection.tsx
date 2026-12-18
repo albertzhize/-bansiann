@@ -1,4 +1,5 @@
-import {useAccent} from "../useAccent";
+import {PLAYBACK_ACCENT as accentId} from "../accents";
+import {PlaybackInfo} from "./PlaybackInfo";
 import { displayChinese } from "../siteLanguage";
 import {SpeechControls, useSpeechSettings} from "./SpeechControls";
 import {ReadingDesk} from "./ReadingDesk";
@@ -431,7 +432,6 @@ export const TranslatorWorkbenchSection: React.FC<
   TranslatorWorkbenchSectionProps
 > = ({ externalPrompt }) => {
   const [activeTab, setActiveTab] = useState<WorkbenchTab>("translate");
-  const [accentId, setAccentId] = useAccent();
 
   // ---------- Tab 1：整段双向翻译与畅读状态 ----------
   const [direction, setDirection] = useState<Direction>("zh-to-nan");
@@ -1209,14 +1209,6 @@ export const TranslatorWorkbenchSection: React.FC<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
-  // 切换腔调时刷新当前查词卡片的腔调读音
-  useEffect(() => {
-    if (activeTab === "moe-dict" && contrastResult) {
-      void runWordContrastSearch(contrastResult.query);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accentId]);
-
   const handleOpenWordContrast = (word: string) => {
     handleStopSpeaking();
     setActiveTab("moe-dict");
@@ -1339,7 +1331,7 @@ export const TranslatorWorkbenchSection: React.FC<
       className="scroll-mt-16 border-b border-[#E8EAED] bg-[#FAF9F7] py-18 sm:py-22"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        {/* 标题行与腔调切换 */}
+        {/* 标题与朗读说明 */}
         <EditorialReveal>
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
@@ -1370,42 +1362,7 @@ export const TranslatorWorkbenchSection: React.FC<
               </p>
             </div>
 
-            <div
-              className="inline-flex w-fit rounded-full border border-[#DADCE0] bg-white p-1 text-xs"
-              role="group"
-              aria-label="选择参考腔调"
-            >
-              {(["amoy", "quanzhou", "zhangzhou"] as DialectAccentId[]).map(
-                (id) => {
-                  const active = accentId === id;
-                  const label =
-                    id === "amoy"
-                      ? "通行／厦门腔"
-                      : id === "quanzhou"
-                        ? "泉州腔"
-                        : "漳州腔";
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        handleStopSpeaking();
-                        handleStopCurated();
-                        setAccentId(id);
-                      }}
-                      className={`rounded-full px-3 py-1.5 font-medium transition-colors ${
-                        active
-                          ? "bg-[#202124] text-white"
-                          : "text-[#5F6368] hover:text-[#202124]"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                }
-              )}
-            </div>
+            <PlaybackInfo/>
           </div>
         </EditorialReveal>
 
@@ -1469,7 +1426,7 @@ export const TranslatorWorkbenchSection: React.FC<
                 ) : (
                   <span className="hidden items-center gap-1 sm:inline-flex">
                     <ShieldCheck className="h-3.5 w-3.5 text-[#1F7A54]" />
-                    纯闽南音源 · 地名保留直读
+                    厦门通行音 · 台湾参考人声
                   </span>
                 )}
               </div>
@@ -3488,7 +3445,7 @@ export const TranslatorWorkbenchSection: React.FC<
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#1A5F9C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#134978]"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
-                        <span>AI 闽南语朗读</span>
+                        <span>台湾腔 AI 朗读</span>
                       </button>
                       <button
                         type="button"

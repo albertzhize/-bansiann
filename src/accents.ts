@@ -4,7 +4,10 @@ import type { DialectAccentId } from "./data/minnanData";
 import { regional, traditional } from "./reference";
 
 export type Accent = DialectAccentId;
-export type Reading = {han: string; tl: string; q?: string; z?: string};
+// Regional variants are for study only. Playback always uses the common Xiamen profile.
+export const PLAYBACK_ACCENT = "amoy" as const;
+export type PlaybackAccent = typeof PLAYBACK_ACCENT;
+export type Reading = {han: string; tl: string; x?: string; q?: string; z?: string};
 export const regionOf = (id: Accent) => id === "quanzhou" ? "q" : id === "zhangzhou" ? "z" : "x";
 export const accentName = (id: Accent, en = false) => ({
   amoy: en ? "Common / Xiamen" : "通行／厦门腔",
@@ -26,8 +29,8 @@ for (const row of [...CORE_DICT, ...MINNAN_PLACES]) {
 
 export function accentReading(word: Reading, accent: Accent) {
   const {han, tl} = word;
-  if (accent === "amoy" || !tl || !/^\p{Script=Han}+$/u.test(han)) return;
-  const id = regionOf(accent) as "q" | "z";
+  if (!tl || !/^\p{Script=Han}+$/u.test(han)) return;
+  const id = regionOf(accent);
   const form = traditional(han);
   const base = key(tl);
   const explicit = word[id] || index.get(han+"|"+base)?.[id] || index.get(form+"|"+base)?.[id];
@@ -42,7 +45,12 @@ export function accentReading(word: Reading, accent: Accent) {
   if (!refs.some(r => r && !r.includes("/") && key(r) === base)) return;
   if (Array.from(han).length === 1 && ![row.x, row.tw, candidate].some(r => r && key(r) === base)) return;
   if (key(candidate).split("-").length !== base.split("-").length) return;
-  return {tl:tailo(candidate), source:"WikiHan" as const};
+  if (id === "x" && Array.from(han).length === 1 && key(candidate) !== base) return;
+  return {tl:key(candidate) === base ? tl : tailo(candidate), source:"WikiHan" as const};
+}
+
+export function playbackTailo(word: Reading) {
+  return accentReading(word, PLAYBACK_ACCENT)?.tl ?? word.tl;
 }
 
 export function placeReading(place: {hanzi:string;tailo:string;quanzhou?:string;zhangzhou?:string}, accent: Accent) {

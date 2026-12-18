@@ -1,8 +1,8 @@
 import {useSyncExternalStore} from "react";
-import {stopAllMinnanSpeech} from "./utils/moeDictService";
+import {stopTonePlayback} from "./utils/toneAudio";
 import type {Accent} from "./accents";
 
-const key = "bansiann:accent";
+const key = "bansiann:tone-lab";
 const listeners = new Set<() => void>();
 function initial(): Accent {
   try {
@@ -18,11 +18,11 @@ function subscribe(listener: () => void) {
 }
 function selectAccent(accent: Accent) {
   if (current === accent) return;
-  stopAllMinnanSpeech();
+  stopTonePlayback();
   current = accent;
   try { localStorage.setItem(key, accent); } catch { /* Session only. */ }
   listeners.forEach(notify => notify());
 }
-export function useAccent() {
+export function useToneAccent() {
   return [useSyncExternalStore(subscribe, () => current), selectAccent] as const;
 }

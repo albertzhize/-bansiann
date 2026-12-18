@@ -390,12 +390,21 @@ function computeSyllableSandhi(
   });
 }
 
+type RawToken = Omit<TranslatedToken,"syllables"|"pauseAfter">;
+function resolvePlaybackToken(token: RawToken, accent: DialectAccentId): RawToken {
+  if (accent !== "amoy" || token.source !== "moe-live" || !token.tailo) return token;
+  const local = placeReading(token, accent);
+  if (!local || local.tl === token.tailo) return token;
+  // The original dictionary recording belongs to the old spelling.
+  return {...token, tailo:local.tl, poj:tailoToPoj(local.tl), moeId:undefined};
+}
+
 function applyAccentOverride(
   entry: DictEntryRaw,
   accentId: DialectAccentId
 ): { tailo: string; variant?: string } {
   const local = placeReading(entry, accentId);
-  return local ? {tailo:local.tl, variant:accentName(accentId)+" · "+local.tl} : {tailo:entry.tailo};
+  return local && local.tl!==entry.tailo ? {tailo:local.tl, variant:accentName(accentId)+" · "+local.tl} : {tailo:entry.tailo};
 }
 
 function buildStandardKipSpeechTailo(tokens: TranslatedToken[]): string {
@@ -777,22 +786,21 @@ export function translateMandarinToMinnan(
       const srcSlice = normalized.slice(i, i + matchedLen);
       const liveEntry = liveMoeCache[matched.hanzi];
       const { tailo, variant } = applyAccentOverride(matched, accentId);
-      const matchedHet = pickBestHeteronym(liveEntry, matched.tailo);
+      const matchedHet = pickBestHeteronym(liveEntry, tailo);
       // 优先使用同源离线 MOE 复合词／单字 R2 ID（须与译文臺羅一致，绝不串台）
       let verifiedId = matchedHet?.id || undefined;
       if (!verifiedId && matched.pos !== "地名") {
         const comp = lookupCompoundHeadword(matched.hanzi);
         if (
           comp?.moeId &&
-          stripToneMarks(comp.tailo).replace(/--/g, "-") ===
-            stripToneMarks(matched.tailo).replace(/--/g, "-")
+          comp.tailo.normalize("NFC") === tailo.normalize("NFC")
         ) {
           verifiedId = comp.moeId;
         } else if (matched.hanzi.length === 1) {
           const atl = lookupAtlasCharSync(matched.hanzi);
           if (
             atl?.moeId &&
-            atl.primaryTailo.normalize("NFC") === (matched.tailo)
+            atl.primaryTailo.normalize("NFC") === tailo.normalize("NFC")
           ) {
             verifiedId = atl.moeId;
           }
@@ -931,7 +939,8 @@ export function translateMandarinToMinnan(
     i += ch.length;
   }
 
-  const tokens: TranslatedToken[] = rawTokens.map((tk, idx) => {
+  const tokens: TranslatedToken[] = rawTokens.map((raw, idx) => {
+    const tk = resolvePlaybackToken(raw, accentId);
     if (tk.source === "punct" || !tk.tailo) {
       return { ...tk, syllables: [], pauseAfter: "none" };
     }
@@ -1175,7 +1184,8 @@ export function translateMinnanToMandarin(
     }
   }
 
-  const tokens: TranslatedToken[] = rawTokens.map((tk, idx) => {
+  const tokens: TranslatedToken[] = rawTokens.map((raw, idx) => {
+    const tk = resolvePlaybackToken(raw, accentId);
     if (tk.source === "punct" || !tk.tailo) {
       return { ...tk, syllables: [], pauseAfter: "none" };
     }
@@ -1339,7 +1349,7 @@ export function transliterateTaigiHanziToResult(
           mandarinGloss: nanHit.zh,
           source: nanHit.pos === "地名" ? "place" : "local-dict",
           pos: "AI 语义",
-          moeId: pickBestHeteronym(live, nanHit.tailo)?.id || undefined,
+          moeId: pickBestHeteronym(live, tl)?.id || undefined,
         });
         i += len;
         done = true;
@@ -1383,7 +1393,8 @@ export function transliterateTaigiHanziToResult(
     i += ch.length;
   }
 
-  const tokens: TranslatedToken[] = rawTokens.map((tk, idx) => {
+  const tokens: TranslatedToken[] = rawTokens.map((raw, idx) => {
+    const tk = resolvePlaybackToken(raw, accentId);
     if (tk.source === "punct" || !tk.tailo) {
       return { ...tk, syllables: [], pauseAfter: "none" };
     }

@@ -146,13 +146,12 @@
  .nat-original>span{font-size:10px}
 }
 @container(max-width:810px){.nat-scroll{padding:16px}.nat-han{font-size:20.5px}}
-.nat .nat-accent{margin:8px 16px;border:1px solid #eaded1;background:#fffcf7;border-radius:12px;padding:10px 14px;color:#70412d;font-size:14px}
-.nat-accent summary{cursor:pointer;font-weight:600}
-.nat .accent-table{display:grid;grid-template-columns:minmax(0,3fr) repeat(2,minmax(0,4fr));margin:10px 0;max-height:240px;overflow:auto;overflow-wrap:anywhere}
-.accent-table>div{display:contents}
-.accent-table b,.accent-table span{padding:6px 3px;border-bottom:1px solid #eee5dc}
-.accent-table span{color:#4f5358}
-.accent-table span:last-child{color:#a83221;font-weight:600}
-.nat .nat-pitch{padding:6px 16px;gap:8px}
-.nat .nat-pitch small{flex:1 1 160px}
-.nat .nat-pitch button{border:1px solid #dec7b8;color:#972f1f;background:white}
+.word-comparison{color:#334d61;font-size:14px;line-height:1.55;min-width:0}
+.nat .word-comparison{margin:8px 16px}
+.word-comparison>summary,.reader .word-comparison>summary{cursor:pointer;color:#155481;padding:6px 0;font-size:14px;font-weight:600}
+.comparison-scroll{max-height:240px;overflow:auto;margin:4px 0 8px}
+.word-comparison table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left;font-size:13px}
+.word-comparison :is(th,td){padding:7px 3px;border-bottom:1px solid #dae4ea;vertical-align:top;overflow-wrap:anywhere}
+.word-comparison th:first-child{width:19%}
+.word-comparison small{display:block;font-size:12px;color:#59666f}
+.nat .word-comparison th:first-child{width:20%}
